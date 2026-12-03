@@ -1,5 +1,5 @@
 GioPi - Chudnovsky binary split algorithm Pi calculation
-        Based on the gmp-chudnovsky.c code created/modified as below:
+        Based on the gmp-chudnovsky.c code created/modified as below
 ----------------------------------------------------------------------------------------------------
 /* Copyright 2002, 2005 Hanhong Xue (macroxue at yahoo dot com)
  *
@@ -32,7 +32,6 @@ giotst  (Test version of the above)
 compare Compare two formatted text files.
 dat2txt Convert unformatted file (e.g. y-cruncher) to formatted text file.
 raw2txt Convert raw output to formatted text file.
-tmp2txt Reprocess pass-9-*.tmp file (if remaining after a run crashes)
 
 Notes:
 *.exe = Windows executable
@@ -82,9 +81,3 @@ raw2txt file [digits]
 
 file       Input file (output filename usually based on input)
 digits     Desired digits (defaults to digits in filename, prompts if needed)
-
-----------------------------------------------------------------------------------------------------
-
-tmp2txt
-
-No parameters required (all data needed is in the pass-9-*.tmp files)

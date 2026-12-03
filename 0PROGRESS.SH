@@ -5,7 +5,7 @@ NUMLINE="3"
 ONEPASS=""
 ALLFILT="Split Combine Root Divide Write"
 USEFILT=""
-SEETEMP="SEETEMP"
+SEETEMP=""
 
 while getopts "s:n:t:f:10?" opt
 do
@@ -26,7 +26,7 @@ ARANYM=$(uname -a | grep -i ARANYM)
 if [ "${ARANYM}" = "" ]; then
   ARANYM=$(echo $PWD | grep -i ARANYM)
 fi
-if [ "$aranym" = "" ]; then
+if [ "$ARANYM" = "" ]; then
   FILELIST="giopi giotst chudpi testpi"
 else
   FILELIST="gio*.ttp chudpi*.ttp testpi*.ttp"
@@ -45,7 +45,7 @@ if [ "${ZEDFILE}" = "NONE" ]; then
 fi
 
 while true ; do
-  clear
+  if [ "$ONEPASS" = "" ] ; then clear ; fi
   line=0
   last=$(tail -n 1 ${ZEDFILE} | grep "Finished")
   for f in $FILELIST ; do
@@ -59,9 +59,10 @@ while true ; do
       done
       if [ ${NUMLINE} -gt 1 ]; then echo; fi
     done
+    if [ ${NUMLINE} -eq 1 ]; then echo; fi
+    ramuse=$(sort ${ZEDFILE} -n | grep $n | tail -n 1)
+    printf "%s %s\n" "$(echo ${ramuse} | cut -d\  -f1)" "$(echo ${ramuse} | cut -d\  -f4-)"
     if [ "${SEETEMP}" = "SEETEMP" ]; then
-      ramuse=$(sort ${ZEDFILE} -n | grep $n | tail -n 1)
-      printf "%s %s\n" "$(echo ${ramuse} | cut -d\  -f1)" "$(echo ${ramuse} | cut -d\  -f4-)"
       tmpuse=$(sort ${ZEDFILE} -n -k 3 | grep $n | tail -n 1)
       printf "%s\n" "$(echo ${tmpuse} | cut -d\  -f3-)"
     fi

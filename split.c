@@ -3,142 +3,334 @@
 // logging.c
 void logthis(char  * filename, char  * fmt, ...);
 
-unsigned long splitcurrent, splitreached, splitpercent, splitmaxterm;
-#if defined(NOTTESTING)
-unsigned long depth, stackdepth;
-mpz_t         *pstack, *qstack, *tstack;
-#define       P0 pstack[stackdepth]
-#define       Q0 qstack[stackdepth]
-#define       T0 tstack[stackdepth]
-#define       P1 pstack[stackdepth + 1]
-#define       Q1 qstack[stackdepth + 1]
-#define       T1 tstack[stackdepth + 1]
+// tmpfiles.c
+void raw_export(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
+void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
+void tidy_pass_files(unsigned long limit);
+
+// NOTE: Reducing (limited) memory use on Atari more important than raw speed
+//       (Aranym maxes out at 2GB, where Linux/Windows can access far more)
+
+#ifndef __atarist__
+typedef struct {
+  unsigned long max_facs;
+  unsigned long num_facs;
+  unsigned long *fac;
+  unsigned long *pow;
+} fac_t[1];
+
+typedef struct {
+  long int fac;
+  long int pow;
+  long int nxt;
+} sieve_t;
 #endif
 
-void raw_export(unsigned long pass, mpz_t p, mpz_t q, mpz_t t) {
-  char  tmpfile[NAMESIZE];
-  FILE  *tmphand;
+// progress markers
+unsigned long splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve_size;
+#ifndef __atarist__
+sieve_t       *sieve;
+fac_t					*fpstack, *fgstack, my_ftmp, my_fmul;
 
-  if (p) {
-    sprintf(tmpfile, "pass-%lu-p.tmp", pass);
-    tmphand = fopen(tmpfile, "wb");
-    mpz_out_raw(tmphand, p);
-    fclose(tmphand);
+#define min(x, y) ((x) < (y) ? (x) : (y))
+#define max(x, y) ((x) > (y) ? (x) : (y))
+
+#define fp1 (fpstack[top])
+#define fp2 (fpstack[top + 1])
+#define fg1 (fgstack[top])
+#define fg2 (fgstack[top + 1])
+
+#define INIT_FACS 32
+
+void fac_show(fac_t f) {
+  long int i;
+  for (i = 0; i < f[0].num_facs; i++) {
+    if (f[0].pow[i] == 1) {
+      printf("%ld ", f[0].fac[i]);
+    } else {
+      printf("%ld^%ld ", f[0].fac[i], f[0].pow[i]);
+    }
+  }
+  printf("\n");
+}
+
+void fac_reset(fac_t f) {
+  f[0].num_facs = 0;
+}
+
+void fac_init_size(fac_t f, long int s) {
+  if (s < INIT_FACS) {
+    s = INIT_FACS;
   }
 
-  if (q) {
-    sprintf(tmpfile, "pass-%lu-q.tmp", pass);
-    tmphand = fopen(tmpfile, "wb");
-    mpz_out_raw(tmphand, q);
-    fclose(tmphand);
-  }
+  f[0].fac = malloc(s * sizeof(unsigned long) * 2);
+  f[0].pow = f[0].fac + s;
+  f[0].max_facs = s;
 
-  if (t) {
-    sprintf(tmpfile, "pass-%lu-t.tmp", pass);
-    tmphand = fopen(tmpfile, "wb");
-    mpz_out_raw(tmphand, t);
-    fclose(tmphand);
+  fac_reset(f);
+}
+
+void fac_init(fac_t f) {
+  fac_init_size(f, INIT_FACS);
+}
+
+void fac_clear(fac_t f) {
+  free(f[0].fac);
+}
+
+void fac_resize(fac_t f, long int s) {
+  if (f[0].max_facs < s) {
+    fac_clear(f);
+    fac_init_size(f, s);
   }
 }
 
-void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t) {
-  char  tmpfile[NAMESIZE];
-  FILE  *tmphand;
-
-  if (p) {
-    sprintf(tmpfile, "pass-%lu-p.tmp", pass);
-    tmphand = fopen(tmpfile, "rb");
-    if (tmphand == NULL) {
-      printf("ERROR: Missing input file: %s\n", tmpfile);
-      exit(EXIT_FAILURE);
-    } else {
-      mpz_inp_raw(p, tmphand);
-      fclose(tmphand);
-    }
+//f = base^pow
+void fac_set_bp(fac_t f, unsigned long base, long int pow) {
+  long int i;
+  assert(base < sieve_size);
+  for (i = 0, base /= 2; base > 0; i++, base = sieve[base].nxt) {
+    f[0].fac[i] = sieve[base].fac;
+    f[0].pow[i] = sieve[base].pow * pow;
   }
-
-  if (q) {
-    sprintf(tmpfile, "pass-%lu-q.tmp", pass);
-    tmphand = fopen(tmpfile, "rb");
-    if (tmphand == NULL) {
-      printf("ERROR: Missing input file: %s\n", tmpfile);
-      exit(EXIT_FAILURE);
-    } else {
-      mpz_inp_raw(q, tmphand);
-      fclose(tmphand);
-    }
-  }
-
-  if (t) {
-    sprintf(tmpfile, "pass-%lu-t.tmp", pass);
-    tmphand = fopen(tmpfile, "rb");
-    if (tmphand == NULL) {
-      printf("ERROR: Missing input file: %s\n", tmpfile);
-      exit(EXIT_FAILURE);
-    } else {
-      mpz_inp_raw(t, tmphand);
-      fclose(tmphand);
-    }
-  }
+  f[0].num_facs = i;
+  assert(i <= f[0].max_facs);
 }
 
-#if defined(NOTTESTING)
-void recursion(unsigned long a, unsigned long b) {
-  unsigned long m = (a + b) >> 1;
+//r = f*g
+void fac_mul2(fac_t r, fac_t f, fac_t g) {
+  long int i, j, k;
 
-  mpz_realloc2(P0, 0);
-  mpz_realloc2(Q0, 0);
-  mpz_realloc2(T0, 0);
-
-  if ((b - a) == 1) {
-    if (a == 0) {
-      mpz_set_ui(P0, 1);
-      mpz_set_ui(Q0, 1);
-      mpz_set_ui(T0, B);
+  for (i = j = k = 0; i < f[0].num_facs && j < g[0].num_facs; k++) {
+    if (f[0].fac[i] == g[0].fac[j]) {
+      r[0].fac[k] = f[0].fac[i];
+      r[0].pow[k] = f[0].pow[i] + g[0].pow[j];
+      i++;
+      j++;
+    } else if (f[0].fac[i] < g[0].fac[j]) {
+      r[0].fac[k] = f[0].fac[i];
+      r[0].pow[k] = f[0].pow[i];
+      i++;
     } else {
-      // p = (6 * a - 5) * (2 * a - 1) * (6 * a - 1)
-      mpz_set_ui(P0, 6 * a - 5);
-      mpz_mul_ui(P0, P0, 2 * a - 1);
-      mpz_mul_ui(P0, P0, 6 * a - 1);
-      // q = (C^3 / 24) * a * a * a
-      mpz_set_ui(Q0, C24);     // (C / 24)^2
-      mpz_mul_ui(Q0, Q0, D24); // (C * 24)
-      mpz_mul_ui(Q0, Q0, a);
-      mpz_mul_ui(Q0, Q0, a);
-      mpz_mul_ui(Q0, Q0, a);
-      // t = p * (B + (A * a))
-      mpz_set_ui(T0, A);
-      mpz_mul_ui(T0, T0, a);
-      mpz_add_ui(T0, T0, B);
-      mpz_mul(T0, T0, P0);
-      if (a & 1) {
-        mpz_neg(T0, T0);
+      r[0].fac[k] = g[0].fac[j];
+      r[0].pow[k] = g[0].pow[j];
+      j++;
+    }
+  }
+  for (; i < f[0].num_facs; i++, k++) {
+    r[0].fac[k] = f[0].fac[i];
+    r[0].pow[k] = f[0].pow[i];
+  }
+  for (; j < g[0].num_facs; j++, k++) {
+    r[0].fac[k] = g[0].fac[j];
+    r[0].pow[k] = g[0].pow[j];
+  }
+  r[0].num_facs = k;
+  assert(k <= r[0].max_facs);
+}
+
+//f *= g
+void fac_mul(fac_t f, fac_t g) {
+  fac_t tmp;
+  fac_resize(my_fmul, f[0].num_facs + g[0].num_facs);
+  fac_mul2(my_fmul, f, g);
+  tmp[0] = f[0];
+  f[0] = my_fmul[0];
+  my_fmul[0] = tmp[0];
+}
+
+//f *= base^pow
+void fac_mul_bp(fac_t f, unsigned long base, unsigned long pow) {
+  fac_set_bp(my_ftmp, base, pow);
+  fac_mul(f, my_ftmp);
+}
+
+//remove factors of power 0
+void fac_compact(fac_t f) {
+  long int i, j;
+  for (i = 0, j = 0; i < f[0].num_facs; i++) {
+    if (f[0].pow[i] > 0) {
+      if (j < i) {
+        f[0].fac[j] = f[0].fac[i];
+        f[0].pow[j] = f[0].pow[i];
+      }
+      j++;
+    }
+  }
+  f[0].num_facs = j;
+}
+
+//convert factorized form to number
+void bs_mul(mpz_t r, long int a, long int b) {
+  long int i, j;
+  if (b - a <= 32) {
+    mpz_set_ui(r, 1);
+    for (i = a; i < b; i++) {
+      for (j = 0; j < my_fmul[0].pow[i]; j++) {
+        mpz_mul_ui(r, r, my_fmul[0].fac[i]);
       }
     }
   } else {
-    // temporary values
-    mpz_realloc2(P1, 0);
-    mpz_realloc2(Q1, 0);
-    mpz_realloc2(T1, 0);
-    // lower split
-    recursion(a, m);
-    stackdepth++;
-    // upper split
-    recursion(m, b);
-    stackdepth--;
-    // T1 = P0 * T1
-    mpz_mul(T1, P0, T1);
-    // P0 = P0 * P1
-    mpz_mul(P0, P0, P1);
-    mpz_realloc2(P1, 0);
-    // Q0 = Q0 * Q1
-    mpz_mul(Q0, Q0, Q1);
-    // T0 = Q1 * T0
-    mpz_mul(T0, Q1, T0);
-    mpz_realloc2(Q1, 0);
-    // T0 = T0 + T1
-    mpz_add(T0, T0, T1);
-    mpz_realloc2(T1, 0);
+    mpz_t r2;
+    mpz_init(r2);
+    bs_mul(r2, a, (a + b) / 2);
+    bs_mul(r, (a + b) / 2, b);
+    mpz_mul(r, r, r2);
+    mpz_clear(r2);
+  }
+}
+
+mpz_t gcd;
+
+#if HAVE_DIVEXACT_PREINV
+mpz_t mgcd;
+void mpz_invert_mod_2exp(mpz_ptr, mpz_srcptr);
+void mpz_divexact_pre(mpz_ptr, mpz_srcptr, mpz_srcptr, mpz_srcptr);
+#endif
+
+//f /= gcd(f,g), g /= gcd(f,g)
+void fac_remove_gcd(mpz_t p, fac_t fp, mpz_t g, fac_t fg) {
+  long int i, j, k, c;
+  fac_resize(my_fmul, min(fp->num_facs, fg->num_facs));
+  for (i = j = k = 0; i < fp->num_facs && j < fg->num_facs;) {
+    if (fp->fac[i] == fg->fac[j]) {
+      c = min(fp->pow[i], fg->pow[j]);
+      fp->pow[i] -= c;
+      fg->pow[j] -= c;
+      my_fmul->fac[k] = fp->fac[i];
+      my_fmul->pow[k] = c;
+      i++;
+      j++;
+      k++;
+    } else if (fp->fac[i] < fg->fac[j]) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+  my_fmul->num_facs = k;
+  assert(k <= my_fmul->max_facs);
+
+  if (my_fmul->num_facs) {
+    bs_mul(gcd, 0, my_fmul->num_facs);
+    #if HAVE_DIVEXACT_PREINV
+    mpz_invert_mod_2exp(mgcd, gcd);
+    mpz_divexact_pre(p, p, gcd, mgcd);
+    mpz_divexact_pre(g, g, gcd, mgcd);
+    #else
+    #define SIZ(x) x->_mp_size
+    mpz_divexact(p, p, gcd);
+    mpz_divexact(g, g, gcd);
+    #endif
+    fac_compact(fp);
+    fac_compact(fg);
+  }
+}
+
+void build_sieve(long int n, sieve_t *s) {
+  long int m, i, j, k;
+
+  sieve_size = n;
+  m = (long int)sqrt(n);
+  memset(s, 0, sizeof(sieve_t) * n / 2);
+
+  s[1 / 2].fac = 1;
+  s[1 / 2].pow = 1;
+
+  for (i = 3; i <= n; i += 2) {
+    if (s[i / 2].fac == 0) {
+      s[i / 2].fac = i;
+      s[i / 2].pow = 1;
+      if (i <= m) {
+        for (j = i * i, k = i / 2; j <= n; j += i + i, k++) {
+          if (s[j / 2].fac == 0) {
+            s[j / 2].fac = i;
+            if (s[k].fac == i) {
+              s[j / 2].pow = s[k].pow + 1;
+              s[j / 2].nxt = s[k].nxt;
+            } else {
+              s[j / 2].pow = 1;
+              s[j / 2].nxt = k;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+#endif
+
+void bs(unsigned long a, unsigned long b, unsigned gflag, long int level, mpz_t p1, mpz_t q1, mpz_t g1) {
+  unsigned long i, mid;
+  mpz_t         p2, q2, g2;
+
+  if (b - a == 1) {
+    mpz_set_ui(p1, b);
+    mpz_mul_ui(p1, p1, b);
+    mpz_mul_ui(p1, p1, b);
+    mpz_mul_ui(p1, p1, (C / 24) * (C / 24));
+    mpz_mul_ui(p1, p1, C * 24);
+
+    mpz_set_ui(g1, 2 * b - 1);
+    mpz_mul_ui(g1, g1, 6 * b - 1);
+    mpz_mul_ui(g1, g1, 6 * b - 5);
+
+    mpz_set_ui(q1, b);
+    mpz_mul_ui(q1, q1, A);
+    mpz_add_ui(q1, q1, B);
+    mpz_mul(q1, q1, g1);
+    if (b % 2)
+      mpz_neg(q1, q1);
+
+    i = b;
+    while ((i & 1) == 0) {
+      i >>= 1;
+    }
+#ifndef __atarist__
+    fac_set_bp(fp1, i, 3); //b^3
+    fac_mul_bp(fp1, 3 * 5 * 23 * 29, 3);
+    fp1[0].pow[0]--;
+
+    fac_set_bp(fg1, 2 * b - 1, 1); //2b-1
+    fac_mul_bp(fg1, 6 * b - 1, 1); //6b-1
+    fac_mul_bp(fg1, 6 * b - 5, 1); //6b-5
+#endif
+  } else {
+    mid = (a + b) >> 1;
+    bs(a, mid, 1, level + 1, p1, q1, g1);
+    top++;
+    mpz_inits(p2, q2, g2, NULL);
+    bs(mid, b, gflag, level + 1, p2, q2, g2);
+    top--;
+
+#ifndef __atarist__
+    if (level >= 4) { //tuning parameter
+      fac_remove_gcd(p2, fp2, g1, fg1);
+    }
+#endif
+    mpz_mul(p1, p1, p2);
+    mpz_mul(q1, q1, p2);
+    mpz_clear(p2);
+
+    mpz_mul(q2, q2, g1);
+    mpz_add(q1, q1, q2);
+    mpz_clear(q2);
+
+#ifndef __atarist__
+    fac_mul(fp1, fp2);
+    fac_resize(fp2, 0);
+#endif
+
+    if (gflag) {
+      mpz_mul(g1, g1, g2);
+#ifndef __atarist__
+      fac_mul(fg1, fg2);
+#endif
+    }
+#ifndef __atarist__
+    fac_resize(fg2, 0);
+#endif
+    mpz_clear(g2);
   }
 
   // progress marker
@@ -149,263 +341,62 @@ void recursion(unsigned long a, unsigned long b) {
     logthis(NULL, "Split: (%ld%%)\r", splitreached);
   }
 }
-#else
-void recursion(unsigned long a, unsigned long b, mpz_t p0, mpz_t q0, mpz_t t0) {
-  mpz_t         pam, qam, tam, pmb, qmb, tmb;
-  unsigned long m = (a + b) >> 1;
 
-  if ((b - a) == 1) {
-    if (a == 0) {
-      mpz_set_ui(p0, 1);
-      mpz_set_ui(q0, 1);
-      mpz_set_ui(t0, B);
-    } else {
-      // p = (6 * a - 5) * (2 * a - 1) * (6 * a - 1)
-      mpz_set_ui(p0, 6 * a - 5);
-      mpz_mul_ui(p0, p0, 2 * a - 1);
-      mpz_mul_ui(p0, p0, 6 * a - 1);
-      // q = (C^3 / 24) * a * a * a
-      mpz_set_ui(q0, C24);     // (C / 24)^2
-      mpz_mul_ui(q0, q0, D24); // (C * 24)
-      mpz_mul_ui(q0, q0, a);
-      mpz_mul_ui(q0, q0, a);
-      mpz_mul_ui(q0, q0, a);
-      // t = p * (B + (A * a))
-      mpz_set_ui(t0, A);
-      mpz_mul_ui(t0, t0, a);
-      mpz_add_ui(t0, t0, B);
-      mpz_mul(t0, t0, p0);
-      if (a & 1) {
-        mpz_neg(t0, t0);
-      }
-    }
-  } else {
-    // temporary values
-    mpz_inits(pam, qam, tam, pmb, qmb, tmb, NULL);
-    // lower split
-    recursion(a, m, pam, qam, tam);
-    // upper split
-    recursion(m, b, pmb, qmb, tmb);
-    // tmb = pam * tmb
-    mpz_mul(tmb, pam, tmb);
-    // p0 = pam * pmb
-    mpz_mul(p0, pam, pmb);
-    mpz_clears(pam, pmb, NULL);
-    // q0 = qam * qmb
-    mpz_mul(q0, qam, qmb);
-    mpz_clear(qam);
-    // t0 = qmb * tam
-    mpz_mul(tam, qmb, tam);
-    mpz_clear(qmb);
-    // t0 = t0 + tmb
-    mpz_add(t0, tam, tmb);
-    mpz_clears(tam, tmb, NULL);
-  }
+void split(unsigned long digits, unsigned long terms, unsigned long depth, unsigned long splits) {
+  unsigned long count;
+  mpz_t         p1, q1, g1;
 
-  // progress marker
-  splitcurrent += 1;
-  splitpercent = (splitcurrent * 100) / splitmaxterm;
-  if (splitpercent > splitreached) {
-    splitreached = splitpercent;
-    logthis(NULL, "Split: (%ld%%)\r", splitreached);
+  // tidy up before we start
+  tidy_pass_files(10);
+
+  //build sieve
+#ifndef __atarist__
+  sieve_size = max(3 * 5 * 23 * 29 + 1, terms * 6);
+  sieve = (sieve_t *)malloc(sizeof(sieve_t) * sieve_size / 2);
+  build_sieve(sieve_size, sieve);
+  #endif
+
+  // allocate stacks
+#ifndef __atarist__
+  fpstack = malloc(sizeof(fac_t) * depth);
+  fgstack = malloc(sizeof(fac_t) * depth);
+  for (count = 0; count < depth; count++) {
+    fac_init(fpstack[count]);
+    fac_init(fgstack[count]);
   }
-}
+  mpz_init(gcd);
+  #if HAVE_DIVEXACT_PREINV
+  mpz_init(mgcd);
+  #endif
+  fac_init(my_ftmp);
+  fac_init(my_fmul);
 #endif
 
-#if defined(NOTTESTING)
-void partial(unsigned long lower, unsigned long terms, unsigned long chunks, unsigned long digits) {
-  mpz_t pval, qval, tval;
-  unsigned long write = (digits > 0) ? 9 : lower;
-
-  stackdepth = 0;
-  recursion((lower*terms)/chunks, ((lower + 1)*terms)/chunks);
-  if (digits > 0) {
-    mpz_realloc2(pstack[0], 0);
-    mpz_set_ui(pstack[0], digits);
-  }
-  raw_export(write, pstack[0], qstack[0], tstack[0]);
-}
-#else
-void partial(unsigned long lower, unsigned long terms, unsigned long chunks, unsigned long digits) {
-  mpz_t pval, qval, tval;
-  unsigned long write = (digits > 0) ? 9 : lower;
-
-  mpz_inits(pval, qval, tval, NULL);
-  recursion((lower*terms)/chunks, ((lower + 1)*terms)/chunks, pval, qval, tval);
-  if (digits > 0) {
-    mpz_realloc2(pval, 0);
-    mpz_set_ui(pval, digits);
-  }
-  raw_export(write, pval, qval, tval);
-  mpz_clears(pval, qval, tval, NULL);
-}
-#endif
-
-void combine(unsigned long lower, unsigned long upper, unsigned long digits) {
-  mpz_t         pval, qval, tval;
-  mpz_t         ptmp, qtmp, ttmp;
-  unsigned long write = (digits > 0) ? 9 : lower;
-
-  logthis(NULL, "Combine: (%lu/%lu/0/1)\r", lower, upper);
-  mpz_inits(pval, qval, tval, NULL);
-  logthis(NULL, "Combine: (%lu/%lu/0/2)\r", lower, upper);
-  mpz_inits(ptmp, qtmp, ttmp, NULL);
-
-  // ttmp = ttmp * pval
-  logthis(NULL, "Combine: (%lu/%lu/1/1)\r", lower, upper);
-  raw_import(lower, pval, NULL, NULL);
-  logthis(NULL, "Combine: (%lu/%lu/1/2)\r", lower, upper);
-  raw_import(upper, NULL, NULL, ttmp);
-  logthis(NULL, "Combine: (%lu/%lu/1/3)\r", lower, upper);
-  mpz_mul(ttmp, ttmp, pval);
-  logthis(NULL, "Combine: (%lu/%lu/1/4)\r", lower, upper);
-  raw_export(upper, NULL, NULL, ttmp);
-  logthis(NULL, "Combine: (%lu/%lu/1/5)\r", lower, upper);
-  mpz_realloc2(ttmp, 0);
-
-  // pval = pval * ptmp (not needed for very final combine)
-  if (digits > 0) {
-    logthis(NULL, "Combine: (%lu/%lu/2/1)\r", lower, upper);
-    mpz_realloc2(pval, 0);
-    logthis(NULL, "Combine: (%lu/%lu/2/2)\r", lower, upper);
-    mpz_set_ui(pval, digits);
-  } else {
-    logthis(NULL, "Combine: (%lu/%lu/2/1)\r", lower, upper);
-    raw_import(upper, ptmp, NULL, NULL);
-    logthis(NULL, "Combine: (%lu/%lu/2/2)\r", lower, upper);
-    mpz_mul(pval, pval, ptmp);
-    logthis(NULL, "Combine: (%lu/%lu/2/3)\r", lower, upper);
-    mpz_realloc2(ptmp, 0);
-  }
-  logthis(NULL, "Combine: (%lu/%lu/2/4)\r", lower, upper);
-  raw_export(write, pval, NULL, NULL);
-  logthis(NULL, "Combine: (%lu/%lu/2/5)\r", lower, upper);
-  mpz_realloc2(pval, 0);
-
-  // qval = qval * qtmp
-  logthis(NULL, "Combine: (%lu/%lu/3/1)\r", lower, upper);
-  raw_import(lower, NULL, qval, NULL);
-  logthis(NULL, "Combine: (%lu/%lu/3/2)\r", lower, upper);
-  raw_import(upper, NULL, qtmp, NULL);
-  logthis(NULL, "Combine: (%lu/%lu/3/3)\r", lower, upper);
-  mpz_mul(qval, qval, qtmp);
-  logthis(NULL, "Combine: (%lu/%lu/3/4)\r", lower, upper);
-  raw_export(write, NULL, qval, NULL);
-  logthis(NULL, "Combine: (%lu/%lu/3/5)\r", lower, upper);
-  mpz_realloc2(qval, 0);
-
-  // tval = tval * qtmp
-  logthis(NULL, "Combine: (%lu/%lu/4/1)\r", lower, upper);
-  raw_import(lower, NULL, NULL, tval);
-  logthis(NULL, "Combine: (%lu/%lu/4/2)\r", lower, upper);
-  mpz_mul(tval, tval, qtmp);
-  logthis(NULL, "Combine: (%lu/%lu/4/3)\r", lower, upper);
-  mpz_realloc2(qtmp, 0);
-
-  // tval = tval + ttmp
-  logthis(NULL, "Combine: (%lu/%lu/5/1)\r", lower, upper);
-  raw_import(upper, NULL, NULL, ttmp);
-  logthis(NULL, "Combine: (%lu/%lu/5/2)\r", lower, upper);
-  mpz_add(tval, tval, ttmp);
-  logthis(NULL, "Combine: (%lu/%lu/5/3)\r", lower, upper);
-  mpz_realloc2(ttmp, 0);
-  logthis(NULL, "Combine: (%lu/%lu/5/4)\r", lower, upper);
-  raw_export(write, NULL, NULL, tval);
-  logthis(NULL, "Combine: (%lu/%lu/5/5)\r", lower, upper);
-  mpz_realloc2(tval, 0);
-
-  logthis(NULL, "Combine: (%lu/%lu/6/1)\r", lower, upper);
-  mpz_clears(pval, qval, tval, NULL);
-  logthis(NULL, "Combine: (%lu/%lu/6/2)\r", lower, upper);
-  mpz_clears(ptmp, qtmp, ttmp, NULL);
-}
-
-void tidy_pass_files(unsigned long limit) {
-  unsigned long pass;
-  char          tmpfile[NAMESIZE];
-
-  // tidy up
-  for (pass = 0 ; pass < limit ; pass++) {
-    sprintf(tmpfile, "pass-%lu-p.tmp", pass);
-    remove(tmpfile);
-
-    sprintf(tmpfile, "pass-%lu-q.tmp", pass);
-    remove(tmpfile);
-
-    sprintf(tmpfile, "pass-%lu-t.tmp", pass);
-    remove(tmpfile);
-  }
-}
-
-void split(unsigned long terms, unsigned long digits, unsigned long splits) {
-  // initialise counters
+  // the split itself
   splitcurrent = 0;
   splitreached = 0;
   splitpercent = 0;
   splitmaxterm = 2 * terms;
-
-#if defined(NOTTESTING)
-  depth = 0;
-  while ((1L << depth) < terms) { depth++; }
-  depth++;
-
-  pstack = malloc(sizeof(mpz_t) * depth);
-  qstack = malloc(sizeof(mpz_t) * depth);
-  tstack = malloc(sizeof(mpz_t) * depth);
-
-  for (stackdepth = 0 ; stackdepth < depth ; stackdepth++) {
-    mpz_inits(pstack[stackdepth], qstack[stackdepth], tstack[stackdepth], NULL);
-  }
-#endif
-
-  // tidy up
+  top = 0;
+  mpz_inits(p1, q1, g1, NULL);
+  bs(0, terms, 0, 0, p1, q1, g1);
+  mpz_clear(g1);
+  // tidy up now we're done
   tidy_pass_files(10);
-
-  // recursive passes
-  if (splits == 1) {
-    partial(0, terms, 1, digits);
-  } else if (splits == 2) {
-    partial(0, terms, 2, 0);
-    partial(1, terms, 2, 0);
-  } else if (splits == 4) {
-    partial(0, terms, 4, 0);
-    partial(1, terms, 4, 0);
-    partial(2, terms, 4, 0);
-    partial(3, terms, 4, 0);
-  } else if (splits == 8) {
-    partial(0, terms, 8, 0);
-    partial(1, terms, 8, 0);
-    partial(2, terms, 8, 0);
-    partial(3, terms, 8, 0);
-    partial(4, terms, 8, 0);
-    partial(5, terms, 8, 0);
-    partial(6, terms, 8, 0);
-    partial(7, terms, 8, 0);
-  }
-
-  // combine passes (not needed for splits = 1)
-  if (splits == 2) {
-    combine(0, 1, digits);
-  } else if (splits == 4) {
-    combine(0, 1, 0);
-    combine(2, 3, 0);
-    combine(0, 2, digits);
-  } else if (splits == 8) {
-    combine(0, 1, 0);
-    combine(2, 3, 0);
-    combine(4, 5, 0);
-    combine(6, 7, 0);
-    combine(0, 2, 0);
-    combine(4, 6, 0);
-    combine(0, 4, digits);
-  }
-
-#if defined(NOTTESTING)
-  for (stackdepth = 0 ; stackdepth < depth ; stackdepth++) {
-    mpz_clears(pstack[stackdepth], qstack[stackdepth], tstack[stackdepth], NULL);
+  // store end result
+  raw_export(9, p1, q1, NULL);
+  mpz_clear(p1);
+  mpz_clear(q1);
+#ifndef __atarist__
+#if HAVE_DIVEXACT_PREINV
+  mpz_clear(mgcd);
+#endif
+  mpz_clear(gcd);
+  fac_clear(my_ftmp);
+  fac_clear(my_fmul);
+  for (count = 0; count < depth; count++) {
+    fac_clear(fpstack[count]);
+    fac_clear(fgstack[count]);
   }
 #endif
-
-  // tidy up
-  tidy_pass_files(9);
 }

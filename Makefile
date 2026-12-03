@@ -1,13 +1,12 @@
 TIMESTAMP = $(shell date +%Y%m%d-%H%M)
 BUILDDATE = -DBUILDDATE=\"${TIMESTAMP}\"
 
-ALLFILES = giopi giotst giopid giopidt chudpi testpi compare dat2txt raw2txt tmp2txt *.ttp *.exe *.dll *.zip
-SRCFILES = giopi.c getdigits.c logging.c split.c root10005.c divide.c convert.c tmptxt.c output.c
+ALLFILES = giopi giotst giopid giopidt chudpi testpi compare dat2txt raw2txt *.ttp *.exe *.dll *.zip
+SRCFILES = giopi.c getdigits.c logging.c tmpfiles.c split.c root10005.c divide.c convert.c output.c
+GMPFILES = chudpi.c getdigits.c logging.c tmpfiles.c binary.c root10005.c divide.c convert.c output.c
 CMPFILES = compare.c
-DATFILES = dat2txt.c convert.c logging.c 
+DATFILES = dat2txt.c convert.c logging.c
 RAWFILES = raw2txt.c getdigits.c logging.c convert.c
-TMPFILES = tmp2txt.c tmptxt.c logging.c split.c root10005.c divide.c convert.c output.c
-GMPFILES = chudpi.c getdigits.c logging.c output.c convert.c
 
 STACKTOS = -Wl,--stack,131072
 STACKEXE = -Wl,--stack,16777216
@@ -28,7 +27,7 @@ W64STRIP = x86_64-w64-mingw32-strip
 
 # --------------------------------------------------------------------------------------------------
 
-local: giopi giotst compare dat2txt raw2txt tmp2txt
+local: giopi giotst compare dat2txt raw2txt
 
 giopi: ${SRCFILES}
 	${LOCALGCC} ${SRCFILES} ${FLAGSLOC} ${BUILDDATE} -o $@
@@ -55,18 +54,15 @@ raw2txt: ${RAWFILES}
 	${LOCSTRIP} $@
 	@echo ||:
 
-tmp2txt: ${TMPFILES}
-	${LOCALGCC} ${TMPFILES} ${FLAGSLOC} ${BUILDDATE} -o $@
-	${LOCSTRIP} $@
-	@echo ||:
-
 # --------------------------------------------------------------------------------------------------
 
-gmp-all: gmp-local gmp-m68040
+gmp-all: gmp-loc gmp-ttp gmp-exe
 
-gmp-local: chudpi testpi
+gmp-loc: chudpi testpi
 
-gmp-m68040: chudpi.ttp testpi.ttp
+gmp-ttp: chudpi.ttp testpi.ttp
+
+gmp-exe: chudpi.exe testpi.exe copydlls
 
 chudpi: ${GMPFILES}
 	${LOCALGCC} ${GMPFILES} ${FLAGSLOC} ${BUILDDATE} -o $@
@@ -88,6 +84,17 @@ testpi.ttp: ${GMPFILES}
 	${M68STRIP} $@
 	@echo ||:
 
+chudpi.exe: ${GMPFILES}
+	${WIN64GCC} ${GMPFILES} ${FLAGSEXE} ${BUILDDATE} -o $@
+	${W64STRIP} $@
+	@echo ||:
+
+testpi.exe: ${GMPFILES}
+	${WIN64GCC} ${GMPFILES} ${FLAGSEXE} ${BUILDDATE} ${FLAGSTST} -o $@
+	${W64STRIP} $@
+	@echo ||:
+
+
 # --------------------------------------------------------------------------------------------------
 
 copybin: local
@@ -95,11 +102,9 @@ copybin: local
 	@cp compare ~/bin/0compare ||:
 	@cp dat2txt ~/bin/0dat2txt ||:
 	@cp raw2txt ~/bin/0raw2txt ||:
-	@cp tmp2txt ~/bin/0tmp2txt ||:
 	@chmod +x ~/bin/0compare ||:
 	@chmod +x ~/bin/0dat2txt ||:
 	@chmod +x ~/bin/0raw2txt ||:
-	@chmod +x ~/bin/0tmp2txt ||:
 	@echo ||:
 
 copydlls:
@@ -114,7 +119,7 @@ atari: m68000 m68040
 
 # --------------------------------------------------------------------------------------------------
 
-m68000: giopi00.ttp giotst0.ttp compare0.ttp dat2txt0.ttp raw2txt0.ttp tmp2txt0.ttp
+m68000: giopi00.ttp giotst0.ttp compare0.ttp dat2txt0.ttp raw2txt0.ttp
 
 giopi00.ttp: ${SRCFILES}
 	${ATARIGCC} ${SRCFILES} ${FLAGS000} ${BUILDDATE} -o $@
@@ -141,14 +146,9 @@ raw2txt0.ttp: ${RAWFILES}
 	${M68STRIP} $@
 	@echo ||:
 
-tmp2txt0.ttp: ${TMPFILES}
-	${ATARIGCC} ${TMPFILES} ${FLAGS000} ${BUILDDATE} -o $@
-	${M68STRIP} $@
-	@echo ||:
-
 # --------------------------------------------------------------------------------------------------
 
-m68040: giopi40.ttp giotst4.ttp compare4.ttp dat2txt4.ttp raw2txt4.ttp tmp2txt4.ttp
+m68040: giopi40.ttp giotst4.ttp compare4.ttp dat2txt4.ttp raw2txt4.ttp
 
 giopi40.ttp: ${SRCFILES}
 	${ATARIGCC} ${SRCFILES} ${FLAGS040} ${BUILDDATE} -o $@
@@ -175,14 +175,9 @@ raw2txt4.ttp: ${RAWFILES}
 	${M68STRIP} $@
 	@echo ||:
 
-tmp2txt4.ttp: ${TMPFILES}
-	${ATARIGCC} ${TMPFILES} ${FLAGS040} ${BUILDDATE} -o $@
-	${M68STRIP} $@
-	@echo ||:
-
 # --------------------------------------------------------------------------------------------------
 
-win64: giopi.exe giotst.exe compare.exe dat2txt.exe raw2txt.exe tmptxt.exe copydlls
+win64: giopi.exe giotst.exe compare.exe dat2txt.exe raw2txt.exe copydlls
 
 giopi.exe: ${SRCFILES}
 	${WIN64GCC} ${SRCFILES} ${FLAGSEXE} ${BUILDDATE} -o $@
@@ -209,11 +204,6 @@ raw2txt.exe: ${RAWFILES}
 	${W64STRIP} $@
 	@echo ||:
 
-tmptxt.exe: ${TMPFILES}
-	${WIN64GCC} ${TMPFILES} ${FLAGSEXE} ${BUILDDATE} -o $@
-	${W64STRIP} $@
-	@echo ||:
-
 # --------------------------------------------------------------------------------------------------
 
 all: local atari win64
@@ -221,52 +211,37 @@ all: local atari win64
 
 # --------------------------------------------------------------------------------------------------
 
-release: veryclean all zip-linux zip-atari zip-win64
+release: zipfiles
+	gh release create "${TIMESTAMP}" --notes "${TIMESTAMP} release" giopi-${TIMESTAMP}-linux.zip giopi-${TIMESTAMP}-atari.zip giopi-${TIMESTAMP}-win64.zip giopi-${TIMESTAMP}-source.zip
+	@echo ||:
+
+zipfiles: veryclean zip-local zip-atari zip-win64 zip-source
 	@du -b *.zip ||:
-	gh release create "${TIMESTAMP}" --notes "${TIMESTAMP} release" giopi-${TIMESTAMP}-linux.zip giopi-${TIMESTAMP}-atari.zip giopi-${TIMESTAMP}-win64.zip
-	@echo ||:
 
-zip-linux:
+zip-local: local
 	@echo Creating giopi-${TIMESTAMP}-linux.zip ||:
-	@7z a -tzip giopi-${TIMESTAMP}-linux README.txt giopi giotst compare dat2txt raw2txt tmp2txt 1>/dev/null 2>/dev/null ||:
+	@7z a -tzip -mx=9 giopi-${TIMESTAMP}-linux README.txt giopi giotst compare dat2txt raw2txt 1>/dev/null 2>/dev/null ||:
 	@echo ||:
 
-zip-atari:
+zip-atari: atari
 	@echo Creating giopi-${TIMESTAMP}-atari.zip ||:
-	@7z a -tzip giopi-${TIMESTAMP}-atari README.txt *.ttp 1>/dev/null 2>/dev/null ||:
+	@7z a -tzip -mx=9 giopi-${TIMESTAMP}-atari README.txt *.ttp 1>/dev/null 2>/dev/null ||:
 	@echo ||:
 
-zip-win64:
+zip-win64: win64
 	@echo Creating giopi-${TIMESTAMP}-win64.zip ||:
-	@7z a -tzip giopi-${TIMESTAMP}-win64 README.txt *.exe *.dll 1>/dev/null 2>/dev/null ||:
+	@7z a -tzip -mx=9 giopi-${TIMESTAMP}-win64 README.txt *.exe *.dll 1>/dev/null 2>/dev/null ||:
+	@echo ||:
+
+zip-source:
+	@echo Creating giopi-${TIMESTAMP}-source.zip ||:
+	@7z a -tzip -mx=9 giopi-${TIMESTAMP}-source README.txt Makefile *.c *.h 1>/dev/null 2>/dev/null ||:
 	@echo ||:
 
 # --------------------------------------------------------------------------------------------------
 
-debug: giopid giopid.ttp giopid.exe giopidt giopidt.ttp giopidt.exe copydlls
-
-giopid: ${SRCFILES}
-	${LOCALGCC} ${SRCFILES} ${FLAGSLOC} ${BUILDDATE} -g -o $@
-	@echo ||:
-
-giopid.ttp: ${SRCFILES}
-	${ATARIGCC} ${SRCFILES} ${FLAGS000} ${BUILDDATE} -g -o $@
-	@echo ||:
-
-giopid.exe: ${SRCFILES}
-	${WIN64GCC} ${SRCFILES} ${FLAGSEXE} ${BUILDDATE} -g -o $@
-	@echo ||:
-
-giopidt: ${SRCFILES}
-	${LOCALGCC} ${SRCFILES} ${FLAGSLOC} ${BUILDDATE} ${FLAGSTST} -g -o $@
-	@echo ||:
-
-giopidt.ttp: ${SRCFILES}
-	${ATARIGCC} ${SRCFILES} ${FLAGS000} ${BUILDDATE} ${FLAGSTST} -g -o $@
-	@echo ||:
-
-giopidt.exe: ${SRCFILES}
-	${WIN64GCC} ${SRCFILES} ${FLAGSEXE} ${BUILDDATE} ${FLAGSTST} -g -o $@
+sizes:
+	@du -b ${ALLFILES} 2>/dev/null ||:
 	@echo ||:
 
 # --------------------------------------------------------------------------------------------------
