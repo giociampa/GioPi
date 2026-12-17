@@ -18,7 +18,7 @@
 #define A   545140134
 #define B   13591409
 #define C   640320
-#define D   12
+#define C12 53360
 #define C24 711822400
 #define D24 15367680
 
@@ -31,7 +31,7 @@
 #define CHUNKCHARS  10
 #define DIGITSLINE  50
 #define WHOLELINE   (DIGITSLINE + 6)
-#define NAMESIZE    256
+#define NAMESIZE    1024
 #define WRITECHUNK  1000000
 #define DEBUG_FILE  "ZZZDEBUG.TXT"
 
@@ -57,12 +57,6 @@
 #else
 #define BUILDTYPE   "Unknown"
 #endif
-#endif
-
-#ifdef TESTING
-#define BUILDNAME   "GioTst"
-#else
-#define BUILDNAME   "GioPi"
 #endif
 
 #endif

@@ -6,12 +6,12 @@ digits=""
 while getopts "d:" opt
 do
 	case ${opt} in
-		d) check=$(echo "${OPTARG}" | tr -d "[0-9]"); if [ "${check}" = "" ]; then digits="${OPTARG}"; fi ;;
+		d) check=$(echo "${OPTARG}" | tr -d "[0-9]"); if [ "${check}" = "" ]; then digits="${OPTARG}"; fi;;
 	esac
 done
 
 prevparam=""
-for param in ${params} ; do
+for param in ${params}; do
   if [ "${param}" != "" ]; then
     if [ "${digits}" = "" ]; then
       check=$(echo "${param}" | tr -d "[0-9]")
@@ -23,10 +23,12 @@ done
 
 if [ "${digits}" = "" ]; then echo "Missing digits parameter"; exit 0; fi
 
-runfile=${digits}.run
-logfile=${digits}.log
+runfile="${digits}.run"
+logfile="${digits}.log"
+zzzfile="zzzz.txt"
+zzzkeep="zzzz-${digits}.txt"
 
-rm -f zzzz.txt ZZZZ.TXT
+rm -f ${zzzfile} ${zzzkeep}
 
 aranym=$(uname -a | grep -i aranym)
 if [ "$aranym" = "" ]; then
@@ -46,12 +48,15 @@ echo > running.txt
 (./0RUNME.SH $* &)
 
 prev=""
-while true ; do
-  if [ ! -e running.txt -a ! -e RUNNING.TXT ]; then echo Done; exit; fi
+while true; do
+  if [ ! -e running.txt ]; then
+    if [ -e ${zzzfile} ]; then mv ${zzzfile} ${zzzkeep}; fi;
+    exit 0
+  fi
 
   size=""
   what=""
-  proc=$($PSCMD | grep -E "giopi|giotst|chudpi|testpi" | tr -s " " | tail -1)
+  proc=$($PSCMD | grep -E "giopi|giotst|gmppi|gmptst" | tr -s " " | tail -1)
   if [ "$proc" != "" ]; then
     size=$(echo $proc | cut -d\  -f$PSIZE)
     what=$(basename $(echo $proc | cut -d\  -f$PNAME))

@@ -6,12 +6,13 @@ void logthis(char  * filename, char  * fmt, ...);
 // tmpfiles.c
 void raw_export(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
 void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
-void tidy_pass_files(unsigned long limit);
 
-// NOTE: Reducing (limited) memory use on Atari more important than raw speed
-//       (Aranym maxes out at 2GB, where Linux/Windows can access far more)
+unsigned long splitcurrent, splitreached, splitpercent, splitmaxterm;
 
 #ifndef __atarist__
+#define min(x, y) ((x) < (y) ? (x) : (y))
+#define max(x, y) ((x) > (y) ? (x) : (y))
+
 typedef struct {
   unsigned long max_facs;
   unsigned long num_facs;
@@ -24,23 +25,18 @@ typedef struct {
   long int pow;
   long int nxt;
 } sieve_t;
-#endif
 
-// progress markers
-unsigned long splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve_size;
-#ifndef __atarist__
+unsigned long top, sieve_size;
+mpz_t         gcd;
 sieve_t       *sieve;
-fac_t					*fpstack, *fgstack, my_ftmp, my_fmul;
-
-#define min(x, y) ((x) < (y) ? (x) : (y))
-#define max(x, y) ((x) > (y) ? (x) : (y))
+fac_t         *fpstack, *fgstack, my_ftmp, my_fmul;
 
 #define fp1 (fpstack[top])
 #define fp2 (fpstack[top + 1])
 #define fg1 (fgstack[top])
 #define fg2 (fgstack[top + 1])
 
-#define INIT_FACS 32
+#define INIT_FACS 16
 
 void fac_show(fac_t f) {
   long int i;
@@ -180,14 +176,6 @@ void bs_mul(mpz_t r, long int a, long int b) {
   }
 }
 
-mpz_t gcd;
-
-#if HAVE_DIVEXACT_PREINV
-mpz_t mgcd;
-void mpz_invert_mod_2exp(mpz_ptr, mpz_srcptr);
-void mpz_divexact_pre(mpz_ptr, mpz_srcptr, mpz_srcptr, mpz_srcptr);
-#endif
-
 //f /= gcd(f,g), g /= gcd(f,g)
 void fac_remove_gcd(mpz_t p, fac_t fp, mpz_t g, fac_t fg) {
   long int i, j, k, c;
@@ -213,15 +201,9 @@ void fac_remove_gcd(mpz_t p, fac_t fp, mpz_t g, fac_t fg) {
 
   if (my_fmul->num_facs) {
     bs_mul(gcd, 0, my_fmul->num_facs);
-    #if HAVE_DIVEXACT_PREINV
-    mpz_invert_mod_2exp(mgcd, gcd);
-    mpz_divexact_pre(p, p, gcd, mgcd);
-    mpz_divexact_pre(g, g, gcd, mgcd);
-    #else
-    #define SIZ(x) x->_mp_size
+    // #define SIZ(x) x->_mp_size
     mpz_divexact(p, p, gcd);
     mpz_divexact(g, g, gcd);
-    #endif
     fac_compact(fp);
     fac_compact(fg);
   }
@@ -268,8 +250,8 @@ void bs(unsigned long a, unsigned long b, unsigned gflag, long int level, mpz_t 
     mpz_set_ui(p1, b);
     mpz_mul_ui(p1, p1, b);
     mpz_mul_ui(p1, p1, b);
-    mpz_mul_ui(p1, p1, (C / 24) * (C / 24));
-    mpz_mul_ui(p1, p1, C * 24);
+    mpz_mul_ui(p1, p1, C24);  // (C/24)*(C/24) = 711822400
+    mpz_mul_ui(p1, p1, D24);  // (C*24)        = 15367680
 
     mpz_set_ui(g1, 2 * b - 1);
     mpz_mul_ui(g1, g1, 6 * b - 1);
@@ -279,14 +261,12 @@ void bs(unsigned long a, unsigned long b, unsigned gflag, long int level, mpz_t 
     mpz_mul_ui(q1, q1, A);
     mpz_add_ui(q1, q1, B);
     mpz_mul(q1, q1, g1);
-    if (b % 2)
-      mpz_neg(q1, q1);
+    if (b & 1) { mpz_neg(q1, q1); }
 
-    i = b;
-    while ((i & 1) == 0) {
-      i >>= 1;
-    }
 #ifndef __atarist__
+    i = b;
+    while ((i & 1) == 0) { i >>= 1; }
+
     fac_set_bp(fp1, i, 3); //b^3
     fac_mul_bp(fp1, 3 * 5 * 23 * 29, 3);
     fp1[0].pow[0]--;
@@ -298,13 +278,16 @@ void bs(unsigned long a, unsigned long b, unsigned gflag, long int level, mpz_t 
   } else {
     mid = (a + b) >> 1;
     bs(a, mid, 1, level + 1, p1, q1, g1);
+#ifndef __atarist__
     top++;
+#endif
     mpz_inits(p2, q2, g2, NULL);
     bs(mid, b, gflag, level + 1, p2, q2, g2);
+    if (! gflag) { mpz_clear(g2); }
+#ifndef __atarist__
     top--;
 
-#ifndef __atarist__
-    if (level >= 4) { //tuning parameter
+    if (level >= 3) { //tuning parameter
       fac_remove_gcd(p2, fp2, g1, fg1);
     }
 #endif
@@ -326,11 +309,11 @@ void bs(unsigned long a, unsigned long b, unsigned gflag, long int level, mpz_t 
 #ifndef __atarist__
       fac_mul(fg1, fg2);
 #endif
+      mpz_clear(g2);
     }
 #ifndef __atarist__
     fac_resize(fg2, 0);
 #endif
-    mpz_clear(g2);
   }
 
   // progress marker
@@ -342,19 +325,62 @@ void bs(unsigned long a, unsigned long b, unsigned gflag, long int level, mpz_t 
   }
 }
 
-void split(unsigned long digits, unsigned long terms, unsigned long depth, unsigned long splits) {
-  unsigned long count;
-  mpz_t         p1, q1, g1;
+void partial(unsigned long out, unsigned long lo, unsigned long hi, unsigned long parts, unsigned long terms, unsigned long gflag) {
+  mpz_t p, q, g;
 
-  // tidy up before we start
-  tidy_pass_files(10);
+  mpz_inits(p, q, g, NULL);
+  bs((lo * terms) / parts, (hi * terms) / parts, gflag, 0, p, q, g);
+  raw_export(out, p, q, g);
+  mpz_clears(p, q, g, NULL);
+}
+
+void combine(unsigned long to, unsigned long lo, unsigned long hi, unsigned long gflag) {
+  mpz_t p1, q1, g1, p2, q2, g2;
+
+  logthis(NULL, "Combine: %lu/%lu/0\r", lo, hi);
+  mpz_inits(p1, q1, g1, p2, q2, NULL);
+  raw_import(lo, p1, NULL, NULL);
+  raw_import(hi, p2, NULL, NULL);
+  mpz_mul(p1, p1, p2);
+  raw_export(to, p1, NULL, NULL);
+  mpz_clear(p1);
+
+  logthis(NULL, "Combine: %lu/%lu/1\r", lo, hi);
+  raw_import(lo, NULL, q1, NULL);
+  mpz_mul(q1, q1, p2);
+  mpz_clear(p2);
+
+  logthis(NULL, "Combine: %lu/%lu/2\r", lo, hi);
+  raw_import(lo, NULL, NULL, g1);
+  raw_import(hi, NULL, q2, NULL);
+  mpz_mul(q2, q2, g1);
+
+  logthis(NULL, "Combine: %lu/%lu/3\r", lo, hi);
+  mpz_add(q1, q1, q2);
+  mpz_clear(q2);
+  raw_export(to, NULL, q1, NULL);
+  mpz_clear(q1);
+
+  logthis(NULL, "Combine: %lu/%lu/4\r", lo, hi);
+  if (gflag) {
+    mpz_init(g2);
+    raw_import(hi, NULL, NULL, g2);
+    mpz_mul(g1, g1, g2);
+    raw_export(to, NULL, NULL, g1);
+    mpz_clear(g2);
+  }
+  mpz_clear(g1);
+}
+
+void split(unsigned long digits, unsigned long terms, unsigned long depth) {
+  unsigned long count;
 
   //build sieve
 #ifndef __atarist__
   sieve_size = max(3 * 5 * 23 * 29 + 1, terms * 6);
   sieve = (sieve_t *)malloc(sizeof(sieve_t) * sieve_size / 2);
   build_sieve(sieve_size, sieve);
-  #endif
+#endif
 
   // allocate stacks
 #ifndef __atarist__
@@ -365,9 +391,6 @@ void split(unsigned long digits, unsigned long terms, unsigned long depth, unsig
     fac_init(fgstack[count]);
   }
   mpz_init(gcd);
-  #if HAVE_DIVEXACT_PREINV
-  mpz_init(mgcd);
-  #endif
   fac_init(my_ftmp);
   fac_init(my_fmul);
 #endif
@@ -377,20 +400,38 @@ void split(unsigned long digits, unsigned long terms, unsigned long depth, unsig
   splitreached = 0;
   splitpercent = 0;
   splitmaxterm = 2 * terms;
-  top = 0;
-  mpz_inits(p1, q1, g1, NULL);
-  bs(0, terms, 0, 0, p1, q1, g1);
-  mpz_clear(g1);
-  // tidy up now we're done
-  tidy_pass_files(10);
-  // store end result
-  raw_export(9, p1, q1, NULL);
-  mpz_clear(p1);
-  mpz_clear(q1);
 #ifndef __atarist__
-#if HAVE_DIVEXACT_PREINV
-  mpz_clear(mgcd);
+  top = 0;
 #endif
+//   partial(0, 0, 1, 2, terms, 1);
+//   partial(1, 1, 2, 2, terms, 1);
+//   combine(9, 0, 1, 0);
+#ifdef TESTING
+  partial(0, 0, 1, 8, terms, 1);
+  partial(1, 1, 2, 8, terms, 1);
+  partial(2, 2, 3, 8, terms, 1);
+  partial(3, 3, 4, 8, terms, 1);
+  partial(4, 4, 5, 8, terms, 1);
+  partial(5, 5, 6, 8, terms, 1);
+  partial(6, 6, 7, 8, terms, 1);
+  partial(7, 7, 8, 8, terms, 0);
+  combine(0, 0, 1, 1);
+  combine(2, 2, 3, 1);
+  combine(4, 4, 5, 1);
+  combine(6, 6, 7, 1);
+  combine(0, 0, 2, 1);
+  combine(4, 4, 6, 1);
+  combine(9, 0, 4, 0);
+#else
+  partial(0, 0, 1, 4, terms, 1);
+  partial(1, 1, 2, 4, terms, 1);
+  partial(2, 2, 3, 4, terms, 1);
+  partial(3, 3, 4, 4, terms, 0);
+  combine(0, 0, 1, 1);
+  combine(2, 2, 3, 1);
+  combine(9, 0, 2, 0);
+#endif
+#ifndef __atarist__
   mpz_clear(gcd);
   fac_clear(my_ftmp);
   fac_clear(my_fmul);

@@ -6,7 +6,13 @@ void logthis(char  * filename, char  * fmt, ...);
 // tmpfiles.c
 void raw_export(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
 void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
-void tidy_pass_files(unsigned long limit);
+
+unsigned long splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve_size;
+
+#ifndef __atarist__
+#define min(x, y) ((x) < (y) ? (x) : (y))
+#define max(x, y) ((x) > (y) ? (x) : (y))
+#endif
 
 typedef struct {
   unsigned long max_facs;
@@ -21,8 +27,6 @@ typedef struct {
   long int nxt;
 } sieve_t;
 
-// progress markers
-unsigned long splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve_size;
 sieve_t       *sieve;
 mpz_t					*pstack, *qstack, *gstack;
 fac_t					*fpstack, *fgstack, my_ftmp, my_fmul;
@@ -38,12 +42,7 @@ fac_t					*fpstack, *fgstack, my_ftmp, my_fmul;
 #define fg1 (fgstack[top])
 #define fg2 (fgstack[top + 1])
 
-#define INIT_FACS 32
-
-#ifndef __atarist__
-#define min(x, y) ((x) < (y) ? (x) : (y))
-#define max(x, y) ((x) > (y) ? (x) : (y))
-#endif
+#define INIT_FACS 16
 
 void fac_show(fac_t f) {
   long int i;
@@ -185,12 +184,6 @@ void bs_mul(mpz_t r, long int a, long int b) {
 
 mpz_t gcd;
 
-#if HAVE_DIVEXACT_PREINV
-mpz_t mgcd;
-void mpz_invert_mod_2exp(mpz_ptr, mpz_srcptr);
-void mpz_divexact_pre(mpz_ptr, mpz_srcptr, mpz_srcptr, mpz_srcptr);
-#endif
-
 //f /= gcd(f,g), g /= gcd(f,g)
 void fac_remove_gcd(mpz_t p, fac_t fp, mpz_t g, fac_t fg) {
   long int i, j, k, c;
@@ -216,15 +209,8 @@ void fac_remove_gcd(mpz_t p, fac_t fp, mpz_t g, fac_t fg) {
 
   if (my_fmul->num_facs) {
     bs_mul(gcd, 0, my_fmul->num_facs);
-#if HAVE_DIVEXACT_PREINV
-    mpz_invert_mod_2exp(mgcd, gcd);
-    mpz_divexact_pre(p, p, gcd, mgcd);
-    mpz_divexact_pre(g, g, gcd, mgcd);
-#else
-#define SIZ(x) x->_mp_size
     mpz_divexact(p, p, gcd);
     mpz_divexact(g, g, gcd);
-#endif
     fac_compact(fp);
     fac_compact(fg);
   }
@@ -333,10 +319,47 @@ void bs(unsigned long a, unsigned long b, unsigned gflag, long int level) {
   }
 }
 
-void split(unsigned long digits, unsigned long terms, unsigned long depth, unsigned long splits) {
+void partial(unsigned long out, unsigned long lo, unsigned long hi, unsigned long parts, unsigned long terms, unsigned long gflag) {
+  bs((lo * terms) / parts, (hi * terms) / parts, gflag, 0);
+  raw_export(out, p1, q1, g1);
+}
+
+void combine(unsigned long to, unsigned long lo, unsigned long hi, unsigned long gflag) {
+  logthis(NULL, "Combine: %lu/%lu/0\r", lo, hi);
+  raw_import(lo, p1, NULL, NULL);
+  raw_import(hi, p2, NULL, NULL);
+  mpz_mul(p1, p1, p2);
+  raw_export(to, p1, NULL, NULL);
+  mpz_realloc2(p1, 0);
+
+  logthis(NULL, "Combine: %lu/%lu/1\r", lo, hi);
+  raw_import(lo, NULL, q1, NULL);
+  mpz_mul(q1, q1, p2);
+  mpz_realloc2(p2, 0);
+
+  logthis(NULL, "Combine: %lu/%lu/2\r", lo, hi);
+  raw_import(lo, NULL, NULL, g1);
+  raw_import(hi, NULL, q2, NULL);
+  mpz_mul(q2, q2, g1);
+
+  logthis(NULL, "Combine: %lu/%lu/3\r", lo, hi);
+  mpz_add(q1, q1, q2);
+  mpz_realloc2(q2, 0);
+  raw_export(to, NULL, q1, NULL);
+  mpz_realloc2(q1, 0);
+
+  logthis(NULL, "Combine: %lu/%lu/4\r", lo, hi);
+  if (gflag) {
+    raw_import(hi, NULL, NULL, g2);
+    mpz_mul(g1, g1, g2);
+    raw_export(to, NULL, NULL, g1);
+    mpz_realloc2(g2, 0);
+  }
+  mpz_realloc2(g1, 0);
+}
+
+void split(unsigned long digits, unsigned long terms, unsigned long depth) {
   unsigned long count;
-  // tidy up before we start
-  tidy_pass_files(10);
 
   //build sieve
   sieve_size = max(3 * 5 * 23 * 29 + 1, terms * 6);
@@ -357,9 +380,6 @@ void split(unsigned long digits, unsigned long terms, unsigned long depth, unsig
     fac_init(fgstack[count]);
   }
   mpz_init(gcd);
-#if HAVE_DIVEXACT_PREINV
-  mpz_init(mgcd);
-#endif
   fac_init(my_ftmp);
   fac_init(my_fmul);
 
@@ -369,13 +389,14 @@ void split(unsigned long digits, unsigned long terms, unsigned long depth, unsig
   splitpercent = 0;
   splitmaxterm = 2 * terms;
   top = 0;
+#ifdef TESTING
+  // partial(9,0,1,1,terms,0);
+  partial(0, 0, 1, 2, terms, 1);
+  partial(1, 1, 2, 2, terms, 1);
+  combine(9, 0, 1, 0);
+#else
   bs(0, terms, 0, 0);
-  // tidy up now we're done
-  tidy_pass_files(10);
-  // store end result
   raw_export(9, p1, q1, NULL);
-#if HAVE_DIVEXACT_PREINV
-  mpz_clear(mgcd);
 #endif
   mpz_clear(gcd);
   fac_clear(my_ftmp);

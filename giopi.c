@@ -6,7 +6,7 @@
  * Copyright 2002, 2005 Hanhong Xue (macroxue at yahoo dot com)
  *
  * Slightly modified 2005 by Torbjorn Granlund to allow more than 2G digits
- *   to be computed.
+ * to be computed.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -32,11 +32,8 @@
 
 char *prog_name;
 
-/*///////////////////////////////////////////////////////////////////////////*/
-
 // getdigits.c
 void getdigits(char *input, unsigned long *result);
-void getsplits(char *input, unsigned long *result);
 
 // logging.c
 void loginit(char *logfile, bool keeplog);
@@ -44,7 +41,7 @@ void logthis(char *filename, char *fmt, ...);
 void logdone();
 
 // split.c
-void split(unsigned long digits, unsigned long terms, unsigned long depth, unsigned long splits);
+void split(unsigned long digits, unsigned long terms, unsigned long depth);
 
 // tmpfiles.c
 void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
@@ -62,12 +59,10 @@ void writegmp(mpf_t result, char *outfile, unsigned long digits);
 void writetxt(mpf_t result, char *outfile, unsigned long digits);
 
 // getopt_long structures
-char          *short_options = "d:s:1248ngrh?";
+char          *short_options = "d:ngrkh?";
 struct option long_options[] = {
   {"digits",  required_argument,  0,  'd'},
   {"DIGITS",  required_argument,  0,  'd'},
-  {"splits",  required_argument,  0,  's'},
-  {"SPLITS",  required_argument,  0,  's'},
   {"noout",   no_argument,        0,  'n'},
   {"NOOUT",   no_argument,        0,  'n'},
   {"raw",     no_argument,        0,  'r'},
@@ -80,38 +75,34 @@ struct option long_options[] = {
 };
 
 void usage() {
-  printf("%s [-d/--digits] digits [-1/-2/-4/-8] [--splits splits] [-n] [--noout] [-r] [--raw] [-h] [--help]\n", prog_name);
+  printf("%s [-d/--digits] digits [-n|--noout] [-r|--raw] [-h|--help]\n", prog_name);
   printf("\n");
   printf("-d digits / --digits digits / digits\n");
   printf("  Desired digits (prompted if digits not specified)\n");
   printf("  (digit-only used in preference to others, otherwise last value specified used)\n");
   printf("\n");
-  printf("-1 / -2 / -4 / -8 / --splits splits\n");
-  printf("  Use 1/2/4/8 way version of the binary split (default = 2, any other value ignored)\n");
-  printf("\n");
   printf("-n / --noout\n");
   printf("  Skip output file (useful for timing runs)\n");
   printf("\n");
   printf("-r / --raw\n");
-  printf("  Generate raw output rather than text\n");
+  printf("  Generate raw output rather than text (for raw2txt to handle)\n");
   printf("\n");
   printf("-h / --help\n");
   printf("  Print this help text\n");
 }
 
 int main(int argc, char *argv[]) {
-  unsigned long	digits, splits, bits, depth, terms, count, value;
-  clock_t				start_time, inter_time;
-  char					logfile[NAMESIZE], outfile[NAMESIZE];
-  bool					savevalue, rawoutput, gmpoutput;
-  int						option, option_index;
-  mpf_t					tmpfloat, result;
-  mpz_t					pp, qq;
+  unsigned long digits, bits, depth, terms, count, value;
+  clock_t       start_time, inter_time;
+  char          logfile[NAMESIZE], outfile[NAMESIZE];
+  bool          savevalue, rawoutput, gmpoutput;
+  int           option, option_index;
+  mpf_t         tmpfloat, result;
+  mpz_t         pp, qq;
 
   prog_name = argv[0];
 
   digits = 0;
-  splits = 2;
   savevalue = true;
   rawoutput = false;
   gmpoutput = false;
@@ -121,22 +112,6 @@ int main(int argc, char *argv[]) {
       case 'd':
         getdigits(optarg, &value);
         if (value > 0) { digits = value; }
-        break;
-      case 's':
-        getsplits(optarg, &value);
-        if (value > 0) { splits = value; }
-        break;
-      case '1':
-        splits = 1;
-        break;
-      case '2':
-        splits = 2;
-        break;
-      case '4':
-        splits = 4;
-        break;
-      case '8':
-        splits = 8;
         break;
       case 'n':
         savevalue = false;
@@ -178,50 +153,57 @@ int main(int argc, char *argv[]) {
     sprintf(outfile, "%lu.txt", digits);
   }
 
-  terms = digits / DIGITS_PER_ITER;
+  terms = (digits / DIGITS_PER_ITER) + 1;
   depth = 1;
   while ((1L << depth) < terms) { depth++; }
-  depth++;
+  // depth++;
+
+  // prepare
+  tidy_pass_files(10);
 
   logthis(logfile, "Build:  %s (%s - %s)\n", BUILDNAME, BUILDDATE, BUILDTYPE);
   logthis(logfile, "Digits: %lu\n", digits);
   logthis(logfile, "Terms:  %lu\n\n", terms);
 
-  //binary split
+  // binary split
   start_time = clock();
   logthis(logfile, "Split:\r");
-  split(digits, terms, depth, splits);
+  split(digits, terms, depth);
   logthis(logfile, "Split:    %12.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
 
-  //final steps
+  // final steps
   inter_time = clock();
   logthis(NULL, "Divide:\r");
 
-  //convert integers to floats
-  mpf_set_default_prec((long int)(digits * BITS_PER_DIGIT + LEEWAY));
+  // convert integers to floats
+  mpf_set_default_prec((unsigned long)(digits * BITS_PER_DIGIT + LEEWAY));
   mpz_inits(pp, qq, NULL);
   raw_import(9, pp, qq, NULL);
-  // final divide
+
+  // big divide
   mpz_addmul_ui(qq, pp, B);
-  mpz_mul_ui(pp, pp, C / D);
-  mpf_init(tmpfloat);
-  mpf_set_z(tmpfloat, pp);
-  mpz_clear(pp);
   mpf_init(result);
   mpf_set_z(result, qq);
   mpz_clear(qq);
+
+  mpf_init(tmpfloat);
+  mpz_mul_ui(pp, pp, C12);
+  mpf_set_z(tmpfloat, pp);
+  mpz_clear(pp);
+
   divide(result, tmpfloat, result);
   logthis(logfile, "Divide:   %12.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
 
-  // final square root
+  // big square root
   inter_time = clock();
   logthis(NULL, "Root:\r");
   square_root(tmpfloat, C);
   logthis(logfile, "Root:     %12.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
 
-  // final multiply
+  // big multiply
   logthis(NULL, "Multiply:\r");
   mpf_mul(result, tmpfloat, result);
+  mpf_clear(tmpfloat);
   logthis(logfile, "Multiply: %12.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
   logthis(logfile, "Result:   %12.2f seconds\n", (double)(clock() - start_time) / CLOCKS_PER_SEC);
 
@@ -242,6 +224,7 @@ int main(int argc, char *argv[]) {
   }
 
   // tidy up
+  tidy_pass_files(10);
   logdone();
 
   exit(EXIT_SUCCESS);

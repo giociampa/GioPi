@@ -27,39 +27,41 @@ GioPi - Chudnovsky binary split algorithm Pi calculation
  */
 ----------------------------------------------------------------------------------------------------
 
-giopi   Generate arbitrary length sequences of Pi digits
-giotst  (Test version of the above)
-compare Compare two formatted text files.
-dat2txt Convert unformatted file (e.g. y-cruncher) to formatted text file.
-raw2txt Convert raw output to formatted text file.
+giopi/gmppi	Generate arbitrary length sequences of Pi digits
+compare     Compare two formatted text files.
+dat2txt     Convert unformatted file (e.g. y-cruncher) to formatted text file.
+raw2txt     Convert raw output to formatted text file.
 
 Notes:
 *.exe = Windows executable
-*.ttp = Atari executable (0/2/4 suffix for m68000/20/40 code)
+*.ttp = Atari executable (0/4 suffix for 68000/40 code)
 
-Storage requirements (approx):
-RAM:  8*digits
-Disk: 6*digits (temporary files)
+Storage requirements (approx - OS overheads excluded):
+
+Atari:   RAM:  7x digits (giopi) 10x digits (gmppi)
+        Disk:  6x digits (giopi)  2x digits (gmppi)
+Others:  RAM: 13x digits (giopi) 14x digits (gmppi)
+        Disk:  4x digits (giopi)  2x digits (gmppi)
+
+NOTE:   The Atari version of giopi removes even more of the in-memory structures than the others do.
+        More digits can thus be generated, at the cost of some speed (approx 20% compared to gmppi).
 
 ----------------------------------------------------------------------------------------------------
 
-giopi [-d/--digits] digits [-1/-2/-4/-8] [--splits splits] [-n] [--noout] [-r] [--raw] [-h] [--help]
+giopi [-d/--digits] digits [-n|--noout] [-r|--raw] [-h|--help]
 
 -d digits / --digits digits / digits
-	Desired digits (prompted if digits not specified)
-	(digit-only used in preference to others, otherwise last value specified used)
-
--1 / -2 / -4 / -8 / --splits splits
-	Use 1/2/4/8 way version of the binary split (default = 2, any other value ignored)
+  Desired digits (prompted if digits not specified)
+  (digit-only used in preference to others, otherwise last value specified used)
 
 -n / --noout
-	Skip output file (useful for timing runs)
+  Skip output file (useful for timing runs)
 
 -r / --raw
-	Generate raw output rather than text
+  Generate raw output rather than text (for raw2txt to handle)
 
 -h / --help
-	Print this help text
+  Print this help text
 
 ----------------------------------------------------------------------------------------------------
 

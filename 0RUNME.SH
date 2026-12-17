@@ -2,7 +2,6 @@
 
 params=$*
 digits=""
-splits="2"
 dozing=""
 
 while getopts "d:s:1248" opt
@@ -10,10 +9,6 @@ do
 	case ${opt} in
 		d) if [ -z "$(echo ${OPTARG} | tr -d '[0-9]')" ]; then digits=${OPTARG}; fi ;;
 		s) if [ -z "$(echo ${OPTARG} | tr -d '[0-9]')" ]; then dozing=${OPTARG}; fi ;;
-		1) splits="1" ;;
-		2) splits="2" ;;
-		4) splits="4" ;;
-		8) splits="8" ;;
 	esac
 done
 
@@ -41,16 +36,16 @@ if [ "$aranym" = "" ]; then
   aranym=$(echo $PWD | grep -i aranym)
 fi
 if [ "$aranym" = "" ]; then
-  FILELIST="giopi giotst chudpi testpi"
+  FILELIST="giopi giotst gmppi gmptst giopid giotstd gmppid gmptstd"
 else
-  FILELIST="gio*.ttp chudpi.ttp testpi.ttp"
+  FILELIST="gio*.ttp gmp*.ttp"
 fi
 
 function process () {
   local runthis=$1
   if [ -e "${runthis}" ]; then
     stripped="${runthis%.ttp}"
-    running="${digits}-${stripped}-${splits}"
+    running="${digits}-${stripped}"
 
     echo "Running: ${stripped} ${params}" | tee running.txt
     ./${runthis} ${params}
