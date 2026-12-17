@@ -203,7 +203,7 @@ all: local atari win64
 # --------------------------------------------------------------------------------------------------
 
 release: zipfiles
-	gh release create "${TIMESTAMP}" --notes "${TIMESTAMP} release" giopi-${TIMESTAMP}-linux.zip giopi-${TIMESTAMP}-atari.zip giopi-${TIMESTAMP}-win64.zip giopi-${TIMESTAMP}-source.zip
+	gh release create "${TIMESTAMP}" --notes "${TIMESTAMP} release" giopi-${TIMESTAMP}-linux.zip giopi-${TIMESTAMP}-atari.zip giopi-${TIMESTAMP}-win64.zip
 	@echo ||:
 
 zipfiles: veryclean zip-local zip-atari zip-win64
