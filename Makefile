@@ -22,13 +22,12 @@ LOCALGCC = gcc
 LOCSTRIP = strip
 ATARIGCC = m68k-atari-mint-gcc
 M68STRIP = m68k-atari-mint-strip
-WIN64GCC = x86_64-w64-mingw32-gcc
-W64STRIP = x86_64-w64-mingw32-strip
+WIN64GCC = $(shell which x86_64-w64-mingw32-gcc 2>/dev/null | rev | cut -d\/ -f1 | rev)$(shell which x86_64-pc-cygwin-gcc 2>/dev/null | rev | cut -d\/ -f1 | rev)
+W64STRIP = $(shell which x86_64-w64-mingw32-strip 2>/dev/null | rev | cut -d\/ -f1 | rev | sed "s/strip//")strip
 
 LOCALZIP = README.txt giopi gmppi compare dat2txt raw2txt
 ATARIZIP = README.txt giopi*.ttp gmppi*.ttp compare*.ttp dat2txt*.ttp raw2txt*.ttp
 WIN64ZIP = README.txt giopi*.exe gmppi*.exe compare*.exe dat2txt*.exe raw2txt*.exe *.dll
-SOURCZIP = README.txt Makefile *.c *.h
 
 # --------------------------------------------------------------------------------------------------
 
@@ -163,7 +162,7 @@ raw2txt4.ttp: ${RAWFILES}
 
 # --------------------------------------------------------------------------------------------------
 
-win64: giopi.exe giotst.exe gmppi.exe compare.exe dat2txt.exe raw2txt.exe copydlls
+win64: giopi.exe giotst.exe gmppi.exe compare.exe dat2txt.exe raw2txt.exe copydll
 
 giopi.exe: ${SRCFILES}
 	${WIN64GCC} ${SRCFILES} ${FLAGSEXE} ${BUILDDATE} -DBUILDNAME=\"GioPi\" -o $@
@@ -202,11 +201,13 @@ all: local atari win64
 
 # --------------------------------------------------------------------------------------------------
 
-release: zipfiles
-	gh release create "${TIMESTAMP}" --notes "${TIMESTAMP} release" giopi-${TIMESTAMP}-linux.zip giopi-${TIMESTAMP}-atari.zip giopi-${TIMESTAMP}-win64.zip
+release:
+	gh release create "${TIMESTAMP}" --notes "${TIMESTAMP} release" giopi-*-linux.zip giopi-*-atari.zip giopi-*-win64.zip
 	@echo ||:
 
-zipfiles: veryclean zip-local zip-atari zip-win64
+# --------------------------------------------------------------------------------------------------
+
+zipfiles: zip-local zip-atari zip-win64
 	@du -b *.zip ||:
 	@echo ||:
 
@@ -220,14 +221,12 @@ zip-atari: atari
 	@7z a -tzip -mx=9 giopi-${TIMESTAMP}-atari ${ATARIZIP} 1>/dev/null 2>/dev/null ||:
 	@echo ||:
 
-zip-win64: win64
+zip-win64:
 	@echo Creating giopi-${TIMESTAMP}-win64.zip ||:
 	@7z a -tzip -mx=9 giopi-${TIMESTAMP}-win64 ${WIN64ZIP} 1>/dev/null 2>/dev/null ||:
 	@echo ||:
 
 # --------------------------------------------------------------------------------------------------
-
-copyall: copybin copydlls
 
 copybin: local
 	@echo "Copying files to ~/bin" ||:
@@ -239,10 +238,16 @@ copybin: local
 	@chmod +x ~/bin/0raw2txt ||:
 	@echo ||:
 
-copydlls:
+copydll:
 	@echo "Copying DLL files" ||:
 	@find /usr -iname "*msys-2*.dll" -exec cp "{}" . \; 1>/dev/null 2>/dev/null ||:
 	@find /usr -iname "*gmp*.dll" -exec cp "{}" . \; 1>/dev/null 2>/dev/null ||:
+	@echo ||:
+
+copywin: local copydll
+	@echo "Copying files to /z/Source/gio-pi/" ||:
+	cp *.dll /z/Source/gio-pi/ 1>/dev/null 2>/dev/null ||:
+	cp *.exe /z/Source/gio-pi/ 1>/dev/null 2>/dev/null ||:
 	@echo ||:
 
 # --------------------------------------------------------------------------------------------------

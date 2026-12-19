@@ -31,14 +31,15 @@ done
 if [ -z "${digits}" ]; then echo "Missing digits parameter"; exit 0; fi
 
 aranym=$(uname -a | grep -i aranym)
+if [ "$aranym" = "" ]; then aranym=$(echo $PWD | grep -i aranym); fi
+virtual=$(uname -a | grep -i bernadette)
 
-if [ "$aranym" = "" ]; then
-  aranym=$(echo $PWD | grep -i aranym)
-fi
-if [ "$aranym" = "" ]; then
-  FILELIST="giopi giotst gmppi gmptst giopid giotstd gmppid gmptstd"
-else
+if [ "$aranym" != "" ]; then
   FILELIST="gio*.ttp gmp*.ttp"
+elif [ "$virtual" != "" ]; then
+  FILELIST="gio*.exe gmp*.exe"
+else
+  FILELIST="giopi giotst gmppi gmptst giopid giotstd gmppid gmptstd"
 fi
 
 function process () {
