@@ -1,8 +1,8 @@
 #include "giopi.h"
 
-void square_root(mpf_t r, unsigned long x) {
-  unsigned long prec, bits, prec0, bit;
-  mpf_t         t1, t2;
+void square_root(mpf_t r, uint64_t x) {
+  uint64_t  prec, bits, prec0, bit;
+  mpf_t     t1, t2;
 
   prec0 = mpf_get_prec(r);
   if (prec0<=DOUBLE_PREC) {

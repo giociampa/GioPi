@@ -1,8 +1,8 @@
 #include "giopi.h"
 
-void getdigits(char *input, unsigned long *result) {
-  char          *temp;
-  unsigned long places = strtol(input, &temp, 10);
+void getdigits(char *input, uint64_t *result) {
+  char      *temp;
+  uint64_t  places = strtol(input, &temp, 10);
   if (temp == input) {
     *result = 0;
   } else {
@@ -10,9 +10,9 @@ void getdigits(char *input, unsigned long *result) {
   }
 }
 
-void getsplits(char *input, unsigned long *result) {
-  char          *temp;
-  unsigned long places = strtol(input, &temp, 10);
+void getsplits(char *input, uint64_t *result) {
+  char      *temp;
+  uint64_t  places = strtol(input, &temp, 10);
   if (temp == input) {
     *result = 0;
   } else {

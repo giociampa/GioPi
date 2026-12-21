@@ -1,7 +1,7 @@
 #include "giopi.h"
 
 // convert.c
-void convert(char *inpfile, char *outfile, unsigned long digits, bool quiet);
+void convert(char *inpfile, char *outfile, uint64_t digits, bool quiet);
 
 int main(int argc, char** argv)
 {

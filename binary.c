@@ -4,10 +4,10 @@
 void logthis(char  * filename, char  * fmt, ...);
 
 // tmpfiles.c
-void raw_export(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
-void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
+void raw_export(uint64_t pass, mpz_t p, mpz_t q, mpz_t t);
+void raw_import(uint64_t pass, mpz_t p, mpz_t q, mpz_t t);
 
-unsigned long splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve_size;
+uint64_t splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve_size;
 
 #ifndef __atarist__
 #define min(x, y) ((x) < (y) ? (x) : (y))
@@ -15,10 +15,10 @@ unsigned long splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve
 #endif
 
 typedef struct {
-  unsigned long max_facs;
-  unsigned long num_facs;
-  unsigned long *fac;
-  unsigned long *pow;
+  uint64_t max_facs;
+  uint64_t num_facs;
+  uint64_t *fac;
+  uint64_t *pow;
 } fac_t[1];
 
 typedef struct {
@@ -65,7 +65,7 @@ void fac_init_size(fac_t f, long int s) {
     s = INIT_FACS;
   }
 
-  f[0].fac = malloc(s * sizeof(unsigned long) * 2);
+  f[0].fac = malloc(s * sizeof(uint64_t) * 2);
   f[0].pow = f[0].fac + s;
   f[0].max_facs = s;
 
@@ -88,7 +88,7 @@ void fac_resize(fac_t f, long int s) {
 }
 
 //f = base^pow
-void fac_set_bp(fac_t f, unsigned long base, long int pow) {
+void fac_set_bp(fac_t f, uint64_t base, long int pow) {
   long int i;
   assert(base < sieve_size);
   for (i = 0, base /= 2; base > 0; i++, base = sieve[base].nxt) {
@@ -142,7 +142,7 @@ void fac_mul(fac_t f, fac_t g) {
 }
 
 //f *= base^pow
-void fac_mul_bp(fac_t f, unsigned long base, unsigned long pow) {
+void fac_mul_bp(fac_t f, uint64_t base, uint64_t pow) {
   fac_set_bp(my_ftmp, base, pow);
   fac_mul(f, my_ftmp);
 }
@@ -248,8 +248,8 @@ void build_sieve(long int n, sieve_t *s) {
   }
 }
 
-void bs(unsigned long a, unsigned long b, unsigned gflag, long int level) {
-  unsigned long i, mid;
+void bs(uint64_t a, uint64_t b, unsigned gflag, long int level) {
+  uint64_t i, mid;
 
   if (b - a == 1) {
     mpz_set_ui(p1, b);
@@ -319,12 +319,12 @@ void bs(unsigned long a, unsigned long b, unsigned gflag, long int level) {
   }
 }
 
-void partial(unsigned long out, unsigned long lo, unsigned long hi, unsigned long parts, unsigned long terms, unsigned long gflag) {
+void partial(uint64_t out, uint64_t lo, uint64_t hi, uint64_t parts, uint64_t terms, uint64_t gflag) {
   bs((lo * terms) / parts, (hi * terms) / parts, gflag, 0);
   raw_export(out, p1, q1, g1);
 }
 
-void combine(unsigned long to, unsigned long lo, unsigned long hi, unsigned long gflag) {
+void combine(uint64_t to, uint64_t lo, uint64_t hi, uint64_t gflag) {
   logthis(NULL, "Combine: %lu/%lu/0\r", lo, hi);
   raw_import(lo, p1, NULL, NULL);
   raw_import(hi, p2, NULL, NULL);
@@ -358,8 +358,8 @@ void combine(unsigned long to, unsigned long lo, unsigned long hi, unsigned long
   mpz_realloc2(g1, 0);
 }
 
-void split(unsigned long digits, unsigned long terms, unsigned long depth) {
-  unsigned long count;
+void split(uint64_t digits, uint64_t terms, uint64_t depth) {
+  uint64_t count;
 
   //build sieve
   sieve_size = max(3 * 5 * 23 * 29 + 1, terms * 6);

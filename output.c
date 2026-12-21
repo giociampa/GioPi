@@ -4,11 +4,11 @@
 void logthis(char *filename, char *fmt, ...);
 
 // convert.c
-void convert(char *inpfile, char *outfile, unsigned long digits, bool giopi, bool point);
+void convert(char *inpfile, char *outfile, uint64_t digits, bool giopi, bool point);
 
-void mpf2mpz(mpz_t result, mpf_t source, unsigned long places) {
-  unsigned long partsize, count;
-  mpf_t         factor;
+void mpf2mpz(mpz_t result, mpf_t source, uint64_t places) {
+  uint64_t  partsize, count;
+  mpf_t     factor;
 
   mpf_init(factor);
   partsize = (places >> 2);
@@ -29,7 +29,7 @@ void mpf2mpz(mpz_t result, mpf_t source, unsigned long places) {
   mpf_clear(source);
 }
 
-void writeraw(mpf_t result, char *outfile, unsigned long digits) {
+void writeraw(mpf_t result, char *outfile, uint64_t digits) {
   mpz_t scaled;
   FILE  *rawhand;
   
@@ -44,7 +44,7 @@ void writeraw(mpf_t result, char *outfile, unsigned long digits) {
   mpz_clear(scaled);
 }
 
-void writegmp(mpf_t result, char *outfile, unsigned long digits) {
+void writegmp(mpf_t result, char *outfile, uint64_t digits) {
   char tmpfile[NAMESIZE];
   FILE *tmphand;
 
@@ -60,13 +60,13 @@ void writegmp(mpf_t result, char *outfile, unsigned long digits) {
   remove(tmpfile);
 }
 
-void writetxt(mpf_t result, char *outfile, unsigned long digits) {
-  unsigned long dig_limb, max_limb, count, pow_powers, pow_digits, power, calc_done, progress, percent;
-  mpz_t         remainder, quotient, divisor;
-  char          tmpfile[NAMESIZE];
-  FILE          *tmphand;
+void writetxt(mpf_t result, char *outfile, uint64_t digits) {
+  uint64_t  dig_limb, max_limb, count, pow_powers, pow_digits, power, calc_done, progress, percent;
+  mpz_t     remainder, quotient, divisor;
+  char      tmpfile[NAMESIZE];
+  FILE      *tmphand;
 
-  dig_limb = (unsigned long)((double) mp_bits_per_limb / BITS_PER_DIGIT);
+  dig_limb = (uint64_t)((double) mp_bits_per_limb / BITS_PER_DIGIT);
 
   max_limb = 1;
   for (count = 0 ; count < dig_limb ; count++) { max_limb *= 10; }

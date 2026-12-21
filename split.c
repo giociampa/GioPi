@@ -4,20 +4,20 @@
 void logthis(char  * filename, char  * fmt, ...);
 
 // tmpfiles.c
-void raw_export(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
-void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
+void raw_export(uint64_t pass, mpz_t p, mpz_t q, mpz_t t);
+void raw_import(uint64_t pass, mpz_t p, mpz_t q, mpz_t t);
 
-unsigned long splitcurrent, splitreached, splitpercent, splitmaxterm;
+uint64_t splitcurrent, splitreached, splitpercent, splitmaxterm;
 
 #ifndef __atarist__
 #define min(x, y) ((x) < (y) ? (x) : (y))
 #define max(x, y) ((x) > (y) ? (x) : (y))
 
 typedef struct {
-  unsigned long max_facs;
-  unsigned long num_facs;
-  unsigned long *fac;
-  unsigned long *pow;
+  uint64_t max_facs;
+  uint64_t num_facs;
+  uint64_t *fac;
+  uint64_t *pow;
 } fac_t[1];
 
 typedef struct {
@@ -26,10 +26,10 @@ typedef struct {
   long int nxt;
 } sieve_t;
 
-unsigned long top, sieve_size;
-mpz_t         gcd;
-sieve_t       *sieve;
-fac_t         *fpstack, *fgstack, my_ftmp, my_fmul;
+uint64_t  top, sieve_size;
+mpz_t     gcd;
+sieve_t   *sieve;
+fac_t     *fpstack, *fgstack, my_ftmp, my_fmul;
 
 #define fp1 (fpstack[top])
 #define fp2 (fpstack[top + 1])
@@ -59,7 +59,7 @@ void fac_init_size(fac_t f, long int s) {
     s = INIT_FACS;
   }
 
-  f[0].fac = malloc(s * sizeof(unsigned long) * 2);
+  f[0].fac = malloc(s * sizeof(uint64_t) * 2);
   f[0].pow = f[0].fac + s;
   f[0].max_facs = s;
 
@@ -82,7 +82,7 @@ void fac_resize(fac_t f, long int s) {
 }
 
 //f = base^pow
-void fac_set_bp(fac_t f, unsigned long base, long int pow) {
+void fac_set_bp(fac_t f, uint64_t base, long int pow) {
   long int i;
   assert(base < sieve_size);
   for (i = 0, base /= 2; base > 0; i++, base = sieve[base].nxt) {
@@ -136,7 +136,7 @@ void fac_mul(fac_t f, fac_t g) {
 }
 
 //f *= base^pow
-void fac_mul_bp(fac_t f, unsigned long base, unsigned long pow) {
+void fac_mul_bp(fac_t f, uint64_t base, uint64_t pow) {
   fac_set_bp(my_ftmp, base, pow);
   fac_mul(f, my_ftmp);
 }
@@ -242,9 +242,9 @@ void build_sieve(long int n, sieve_t *s) {
 }
 #endif
 
-void bs(unsigned long a, unsigned long b, unsigned gflag, long int level, mpz_t p1, mpz_t q1, mpz_t g1) {
-  unsigned long i, mid;
-  mpz_t         p2, q2, g2;
+void bs(uint64_t a, uint64_t b, unsigned gflag, long int level, mpz_t p1, mpz_t q1, mpz_t g1) {
+  uint64_t  i, mid;
+  mpz_t     p2, q2, g2;
 
   if (b - a == 1) {
     mpz_set_ui(p1, b);
@@ -325,7 +325,7 @@ void bs(unsigned long a, unsigned long b, unsigned gflag, long int level, mpz_t 
   }
 }
 
-void partial(unsigned long out, unsigned long lo, unsigned long hi, unsigned long parts, unsigned long terms, unsigned long gflag) {
+void partial(uint64_t out, uint64_t lo, uint64_t hi, uint64_t parts, uint64_t terms, uint64_t gflag) {
   mpz_t p, q, g;
 
   mpz_inits(p, q, g, NULL);
@@ -334,7 +334,7 @@ void partial(unsigned long out, unsigned long lo, unsigned long hi, unsigned lon
   mpz_clears(p, q, g, NULL);
 }
 
-void combine(unsigned long to, unsigned long lo, unsigned long hi, unsigned long gflag) {
+void combine(uint64_t to, uint64_t lo, uint64_t hi, uint64_t gflag) {
   mpz_t p1, q1, g1, p2, q2, g2;
 
   logthis(NULL, "Combine: %lu/%lu/0\r", lo, hi);
@@ -372,8 +372,8 @@ void combine(unsigned long to, unsigned long lo, unsigned long hi, unsigned long
   mpz_clear(g1);
 }
 
-void split(unsigned long digits, unsigned long terms, unsigned long depth) {
-  unsigned long count;
+void split(uint64_t digits, uint64_t terms, uint64_t depth) {
+  uint64_t count;
 
   //build sieve
 #ifndef __atarist__

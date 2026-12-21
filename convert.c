@@ -3,10 +3,10 @@
 // logging.c
 void logthis(char *filename, char *fmt, ...);
 
-void convert(char *inpfile, char *outfile, unsigned long digits, bool giopi, bool point) {
-  FILE          *inphand, *outhand;
-  bool          show, done;
-  unsigned long count, this, written, progress, percent;
+void convert(char *inpfile, char *outfile, uint64_t digits, bool giopi, bool point) {
+  FILE      *inphand, *outhand;
+  bool      show, done;
+  uint64_t  count, this, written, progress, percent;
 
   if (!giopi) {
     printf("Converting: %s to %s\n", inpfile, outfile);

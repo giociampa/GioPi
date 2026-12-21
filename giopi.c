@@ -33,7 +33,7 @@
 char *prog_name;
 
 // getdigits.c
-void getdigits(char *input, unsigned long *result);
+void getdigits(char *input, uint64_t *result);
 
 // logging.c
 void loginit(char *logfile, bool keeplog);
@@ -41,22 +41,22 @@ void logthis(char *filename, char *fmt, ...);
 void logdone();
 
 // split.c
-void split(unsigned long digits, unsigned long terms, unsigned long depth);
+void split(uint64_t digits, uint64_t terms, uint64_t depth);
 
 // tmpfiles.c
-void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t);
-void tidy_pass_files(unsigned long limit);
+void raw_import(uint64_t pass, mpz_t p, mpz_t q, mpz_t t);
+void tidy_pass_files(uint64_t limit);
 
 // divide.c
 void divide(mpf_t r, mpf_t y, mpf_t x);
 
 // root10005.c
-void square_root(mpf_t r, unsigned long x);
+void square_root(mpf_t r, uint64_t x);
 
 // output.c
-void writeraw(mpf_t result, char *outfile, unsigned long digits);
-void writegmp(mpf_t result, char *outfile, unsigned long digits);
-void writetxt(mpf_t result, char *outfile, unsigned long digits);
+void writeraw(mpf_t result, char *outfile, uint64_t digits);
+void writegmp(mpf_t result, char *outfile, uint64_t digits);
+void writetxt(mpf_t result, char *outfile, uint64_t digits);
 
 // getopt_long structures
 char          *short_options = "d:ngrkh?";
@@ -92,13 +92,13 @@ void usage() {
 }
 
 int main(int argc, char *argv[]) {
-  unsigned long digits, bits, depth, terms, count, value;
-  clock_t       start_time, inter_time;
-  char          logfile[NAMESIZE], outfile[NAMESIZE];
-  bool          savevalue, rawoutput, gmpoutput;
-  int           option, option_index;
-  mpf_t         tmpfloat, result;
-  mpz_t         pp, qq;
+  uint64_t  digits, bits, depth, terms, count, value;
+  clock_t   start_time, inter_time;
+  char      logfile[NAMESIZE], outfile[NAMESIZE];
+  bool      savevalue, rawoutput, gmpoutput;
+  int       option, option_index;
+  mpf_t     tmpfloat, result;
+  mpz_t     pp, qq;
 
   prog_name = argv[0];
 
@@ -176,7 +176,7 @@ int main(int argc, char *argv[]) {
   logthis(NULL, "Divide:\r");
 
   // convert integers to floats
-  mpf_set_default_prec((unsigned long)(digits * BITS_PER_DIGIT + LEEWAY));
+  mpf_set_default_prec(digits * BITS_PER_DIGIT + LEEWAY);
   mpz_inits(pp, qq, NULL);
   raw_import(9, pp, qq, NULL);
 

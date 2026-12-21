@@ -3,7 +3,7 @@
 // logging.c
 void logthis(char  * filename, char  * fmt, ...);
 
-void raw_export(unsigned long pass, mpz_t p, mpz_t q, mpz_t t) {
+void raw_export(uint64_t pass, mpz_t p, mpz_t q, mpz_t t) {
   char  tmpfile[NAMESIZE];
   FILE  *tmphand;
 
@@ -29,7 +29,7 @@ void raw_export(unsigned long pass, mpz_t p, mpz_t q, mpz_t t) {
   }
 }
 
-void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t) {
+void raw_import(uint64_t pass, mpz_t p, mpz_t q, mpz_t t) {
   char  tmpfile[NAMESIZE];
   FILE  *tmphand;
 
@@ -70,9 +70,9 @@ void raw_import(unsigned long pass, mpz_t p, mpz_t q, mpz_t t) {
   }
 }
 
-void tidy_pass_files(unsigned long limit) {
-  char          tmpfile[NAMESIZE];
-  unsigned long pass;
+void tidy_pass_files(uint64_t limit) {
+  char      tmpfile[NAMESIZE];
+  uint64_t  pass;
   for (pass = 0 ; pass < limit ; pass++) {
     sprintf(tmpfile, "pass-%lu-p.tmp", pass);
     remove(tmpfile);

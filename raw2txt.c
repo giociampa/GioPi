@@ -1,7 +1,7 @@
 #include "giopi.h"
 
 // getdigits.c
-void getdigits(char *input, unsigned long *result);
+void getdigits(char *input, uint64_t *result);
 
 // logging.c
 void loginit(char *filename);
@@ -9,15 +9,15 @@ void logthis(char *filename, char *fmt, ...);
 void logdone();
 
 // convert.c
-void convert(char *inpfile, char *outfile, unsigned long digits, bool giopi, bool point);
+void convert(char *inpfile, char *outfile, uint64_t digits, bool giopi, bool point);
 
 int main(int argc, char *argv[]) {
-  unsigned long digits, count;
-  char          golfile[NAMESIZE], inpfile[NAMESIZE], outfile[NAMESIZE], tmpfile[NAMESIZE], *txtpos;
-  FILE          *inphand, *tmphand;
-  mpz_t         scaled;
-  clock_t       start_time;
-  bool          uppercase;
+  uint64_t  digits, count;
+  char      golfile[NAMESIZE], inpfile[NAMESIZE], outfile[NAMESIZE], tmpfile[NAMESIZE], *txtpos;
+  FILE      *inphand, *tmphand;
+  mpz_t     scaled;
+  clock_t   start_time;
+  bool      uppercase;
   
   if (argc < 2) {
     printf("ERROR: Invalid parameter list\n");

@@ -1,9 +1,9 @@
 #include "giopi.h"
 
-bool readline(FILE *file, char *line, unsigned long *where) {
-  unsigned long item, this;
-  bool          done;
-  
+bool readline(FILE *file, char *line, uint64_t *where) {
+  uint64_t item, this;
+  bool     done;
+
   item = 0;
   line[item] = 0;
   done = false;
@@ -25,10 +25,10 @@ bool readline(FILE *file, char *line, unsigned long *where) {
 }
 
 int main(int argc, char *argv[]) {
-  FILE          *file1, *file2;
-  char          line1[WHOLELINE+1], line2[WHOLELINE+1];
-  unsigned long count, line, good, item, match, fails, pos1, pos2;
-  bool          justgood, done, end1, end2;
+  FILE      *file1, *file2;
+  char      line1[WHOLELINE+1], line2[WHOLELINE+1];
+  uint64_t  count, line, good, item, match, fails, pos1, pos2;
+  bool      justgood, done, end1, end2;
   
   if (argc < 3) {
     printf("ERROR: Too few filenames\n");
