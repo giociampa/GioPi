@@ -8,21 +8,21 @@ void raw_export(uint64_t pass, mpz_t p, mpz_t q, mpz_t t) {
   FILE  *tmphand;
 
   if (p) {
-    sprintf(tmpfile, "pass-%lu-p.tmp", pass);
+    sprintf(tmpfile, "pass-%llu-p.tmp", pass);
     tmphand = fopen(tmpfile, "wb");
     mpz_out_raw(tmphand, p);
     fclose(tmphand);
   }
 
   if (q) {
-    sprintf(tmpfile, "pass-%lu-q.tmp", pass);
+    sprintf(tmpfile, "pass-%llu-q.tmp", pass);
     tmphand = fopen(tmpfile, "wb");
     mpz_out_raw(tmphand, q);
     fclose(tmphand);
   }
 
   if (t) {
-    sprintf(tmpfile, "pass-%lu-t.tmp", pass);
+    sprintf(tmpfile, "pass-%llu-t.tmp", pass);
     tmphand = fopen(tmpfile, "wb");
     mpz_out_raw(tmphand, t);
     fclose(tmphand);
@@ -34,7 +34,7 @@ void raw_import(uint64_t pass, mpz_t p, mpz_t q, mpz_t t) {
   FILE  *tmphand;
 
   if (p) {
-    sprintf(tmpfile, "pass-%lu-p.tmp", pass);
+    sprintf(tmpfile, "pass-%llu-p.tmp", pass);
     tmphand = fopen(tmpfile, "rb");
     if (tmphand == NULL) {
       logthis(DEBUG_FILE, "ERROR: Missing input file: %s\n", tmpfile);
@@ -46,7 +46,7 @@ void raw_import(uint64_t pass, mpz_t p, mpz_t q, mpz_t t) {
   }
 
   if (q) {
-    sprintf(tmpfile, "pass-%lu-q.tmp", pass);
+    sprintf(tmpfile, "pass-%llu-q.tmp", pass);
     tmphand = fopen(tmpfile, "rb");
     if (tmphand == NULL) {
       logthis(DEBUG_FILE, "ERROR: Missing input file: %s\n", tmpfile);
@@ -58,7 +58,7 @@ void raw_import(uint64_t pass, mpz_t p, mpz_t q, mpz_t t) {
   }
 
   if (t) {
-    sprintf(tmpfile, "pass-%lu-t.tmp", pass);
+    sprintf(tmpfile, "pass-%llu-t.tmp", pass);
     tmphand = fopen(tmpfile, "rb");
     if (tmphand == NULL) {
       logthis(DEBUG_FILE, "ERROR: Missing input file: %s\n", tmpfile);
@@ -74,13 +74,13 @@ void tidy_pass_files(uint64_t limit) {
   char      tmpfile[NAMESIZE];
   uint64_t  pass;
   for (pass = 0 ; pass < limit ; pass++) {
-    sprintf(tmpfile, "pass-%lu-p.tmp", pass);
+    sprintf(tmpfile, "pass-%llu-p.tmp", pass);
     remove(tmpfile);
 
-    sprintf(tmpfile, "pass-%lu-q.tmp", pass);
+    sprintf(tmpfile, "pass-%llu-q.tmp", pass);
     remove(tmpfile);
 
-    sprintf(tmpfile, "pass-%lu-t.tmp", pass);
+    sprintf(tmpfile, "pass-%llu-t.tmp", pass);
     remove(tmpfile);
   }
 }

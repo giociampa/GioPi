@@ -2,7 +2,7 @@
 
 void getdigits(char *input, uint64_t *result) {
   char      *temp;
-  uint64_t  places = strtol(input, &temp, 10);
+  uint64_t  places = strtoull(input, &temp, 10);
   if (temp == input) {
     *result = 0;
   } else {
@@ -12,7 +12,7 @@ void getdigits(char *input, uint64_t *result) {
 
 void getsplits(char *input, uint64_t *result) {
   char      *temp;
-  uint64_t  places = strtol(input, &temp, 10);
+  uint64_t  places = strtoull(input, &temp, 10);
   if (temp == input) {
     *result = 0;
   } else {

@@ -94,9 +94,9 @@ int main(int argc, char *argv[]) {
     line++;
   }
   
-  printf("Good digits: %lu\n", good);
+  printf("Good digits: %llu\n", good);
   if ( !(end1 && end2) && (!justgood) ) {
-    printf("Fail line #: %lu\n", line);
+    printf("Fail line #: %llu\n", line);
     printf("File line 1:  %s\n", line1);
     printf("File line 2:  %s\n", line2);
   }

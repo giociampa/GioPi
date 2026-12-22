@@ -137,7 +137,7 @@ int main(int argc, char *argv[]) {
 
   if (digits == 0) {
     printf("Digits? ");
-    scanf("%lu", &digits);
+    scanf("%llu", &digits);
     if (digits == 0) {
       printf("ERROR: Invalid digit count specified\n\n");
       usage();
@@ -145,12 +145,12 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  sprintf(logfile, "%lu.log", digits);
+  sprintf(logfile, "%llu.log", digits);
   loginit(logfile, false);
   if (rawoutput) {
-    sprintf(outfile, "%lu.raw", digits);
+    sprintf(outfile, "%llu.raw", digits);
   } else {
-    sprintf(outfile, "%lu.txt", digits);
+    sprintf(outfile, "%llu.txt", digits);
   }
 
   terms = (digits / DIGITS_PER_ITER) + 1;
@@ -159,8 +159,8 @@ int main(int argc, char *argv[]) {
   depth++;
 
   logthis(logfile, "Build:  %s (%s - %s)\n", BUILDNAME, BUILDDATE, BUILDTYPE);
-  logthis(logfile, "Digits: %lu\n", digits);
-  logthis(logfile, "Terms:  %lu\n\n", terms);
+  logthis(logfile, "Digits: %llu\n", digits);
+  logthis(logfile, "Terms:  %llu\n\n", terms);
   tidy_pass_files(10);
 
   // binary split

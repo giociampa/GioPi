@@ -56,11 +56,11 @@ int main(int argc, char *argv[]) {
     getdigits(argv[2], &digits);
     if (digits > 0) {
       if (uppercase) {
-        sprintf(outfile, "%lu.TXT", digits);
-        sprintf(golfile, "%lu.GOL", digits);
+        sprintf(outfile, "%llu.TXT", digits);
+        sprintf(golfile, "%llu.GOL", digits);
       } else {
-        sprintf(outfile, "%lu.txt", digits);
-        sprintf(golfile, "%lu.gol", digits);
+        sprintf(outfile, "%llu.txt", digits);
+        sprintf(golfile, "%llu.gol", digits);
       }
     }
   }
@@ -69,14 +69,14 @@ int main(int argc, char *argv[]) {
   }
   if (digits == 0) {
     printf("Digits? ");
-    scanf("%lu", &digits);
+    scanf("%llu", &digits);
     if (digits > 0) {
       if (uppercase) {
-        sprintf(outfile, "%lu.TXT", digits);
-        sprintf(golfile, "%lu.GOL", digits);
+        sprintf(outfile, "%llu.TXT", digits);
+        sprintf(golfile, "%llu.GOL", digits);
       } else {
-        sprintf(outfile, "%lu.txt", digits);
-        sprintf(golfile, "%lu.gol", digits);
+        sprintf(outfile, "%llu.txt", digits);
+        sprintf(golfile, "%llu.gol", digits);
       }
     } else {
       printf("ERROR: Invalid digit count\n");
@@ -100,7 +100,7 @@ int main(int argc, char *argv[]) {
   fclose(inphand);
   
   logthis(NULL, "Write: Convert\r");
-  sprintf(tmpfile, "%lu.tmp", digits);
+  sprintf(tmpfile, "%llu.tmp", digits);
   tmphand = fopen(tmpfile, "wb");
   gmp_fprintf(tmphand, "%Zd", scaled);
   fclose(tmphand);

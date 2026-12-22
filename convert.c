@@ -29,7 +29,7 @@ void convert(char *inpfile, char *outfile, uint64_t digits, bool giopi, bool poi
     this = getc(inphand);
     if ((this == EOF) || (isalpha(this) != 0)) {
       if (!giopi) {
-        logthis(NULL, "Write: %lu digits\n", count);
+        logthis(NULL, "Write: %llu digits\n", count);
       }
       putc('\n', outhand);
       done = true;

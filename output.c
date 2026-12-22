@@ -19,7 +19,7 @@ void mpf2mpz(mpz_t result, mpf_t source, uint64_t places) {
   mpz_realloc2(result, 0);
 
   for (count = 0 ; count < 4 ; count++) {
-    logthis(NULL, "Write: Scale %lu\r", count);
+    logthis(NULL, "Write: Scale %llu\r", count);
     mpf_mul(source, source, factor);
   }
   mpf_clear(factor);
@@ -48,7 +48,7 @@ void writegmp(mpf_t result, char *outfile, uint64_t digits) {
   char tmpfile[NAMESIZE];
   FILE *tmphand;
 
-  sprintf(tmpfile, "%lu.tmp", digits);
+  sprintf(tmpfile, "%llu.tmp", digits);
 
   logthis(NULL, "Write: Temp\r");
   tmphand = fopen(tmpfile, "wb");
@@ -78,7 +78,7 @@ void writetxt(mpf_t result, char *outfile, uint64_t digits) {
     pow_digits <<= 1;
   }
 
-  sprintf(tmpfile, "%lu.tmp", digits);
+  sprintf(tmpfile, "%llu.tmp", digits);
   tmphand = fopen(tmpfile, "wb");
   
   mpz_inits(remainder, quotient, divisor, NULL);

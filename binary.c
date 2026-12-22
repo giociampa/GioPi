@@ -325,30 +325,30 @@ void partial(uint64_t out, uint64_t lo, uint64_t hi, uint64_t parts, uint64_t te
 }
 
 void combine(uint64_t to, uint64_t lo, uint64_t hi, uint64_t gflag) {
-  logthis(NULL, "Combine: %lu/%lu/0\r", lo, hi);
+  logthis(NULL, "Combine: %llu/%llu/0\r", lo, hi);
   raw_import(lo, p1, NULL, NULL);
   raw_import(hi, p2, NULL, NULL);
   mpz_mul(p1, p1, p2);
   raw_export(to, p1, NULL, NULL);
   mpz_realloc2(p1, 0);
 
-  logthis(NULL, "Combine: %lu/%lu/1\r", lo, hi);
+  logthis(NULL, "Combine: %llu/%llu/1\r", lo, hi);
   raw_import(lo, NULL, q1, NULL);
   mpz_mul(q1, q1, p2);
   mpz_realloc2(p2, 0);
 
-  logthis(NULL, "Combine: %lu/%lu/2\r", lo, hi);
+  logthis(NULL, "Combine: %llu/%llu/2\r", lo, hi);
   raw_import(lo, NULL, NULL, g1);
   raw_import(hi, NULL, q2, NULL);
   mpz_mul(q2, q2, g1);
 
-  logthis(NULL, "Combine: %lu/%lu/3\r", lo, hi);
+  logthis(NULL, "Combine: %llu/%llu/3\r", lo, hi);
   mpz_add(q1, q1, q2);
   mpz_realloc2(q2, 0);
   raw_export(to, NULL, q1, NULL);
   mpz_realloc2(q1, 0);
 
-  logthis(NULL, "Combine: %lu/%lu/4\r", lo, hi);
+  logthis(NULL, "Combine: %llu/%llu/4\r", lo, hi);
   if (gflag) {
     raw_import(hi, NULL, NULL, g2);
     mpz_mul(g1, g1, g2);
