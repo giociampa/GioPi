@@ -28,6 +28,14 @@ void loginit(char *logfile, bool keeplog) {
   remove(DEBUG_FILE);
 }
 
+char * longform(char *fmt, ...) {
+  va_list args;
+  va_start(args, fmt);
+  vsprintf(LONGBUFF, fmt, args);
+  va_end(args);
+  return LONGBUFF;
+}
+
 void logthis(char *logfile, char *fmt, ...) {
   char    runtext[NAMESIZE], *gotchar;
   FILE    *loghand, *runhand;
@@ -37,7 +45,7 @@ void logthis(char *logfile, char *fmt, ...) {
   if (logfile != NULL) {
     debugging = (strcasecmp(logfile, DEBUG_FILE) == 0);
   }
-  
+
   va_start(args, fmt);
   vsprintf(runtext, fmt, args);
   va_end(args);
@@ -50,9 +58,9 @@ void logthis(char *logfile, char *fmt, ...) {
 
   // log to file?
   if (logfile != NULL) {
-      loghand = fopen(logfile, "ab");
-      fprintf(loghand, "%s", runtext);
-      fclose(loghand);
+    loghand = fopen(logfile, "ab");
+    fprintf(loghand, "%s", runtext);
+    fclose(loghand);
   }
 
   // log to run status

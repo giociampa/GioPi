@@ -1,12 +1,13 @@
 #include "giopi.h"
 
 // logging.c
+char * longform(char *fmt, ...);
 void logthis(char *filename, char *fmt, ...);
 
-void convert(char *inpfile, char *outfile, uint64_t digits, bool giopi, bool point) {
+void convert(char *inpfile, char *outfile, LONGTYPE digits, bool giopi, bool point) {
   FILE      *inphand, *outhand;
   bool      show, done;
-  uint64_t  count, this, written, progress, percent;
+  LONGTYPE  count, this, written, progress, percent;
 
   if (!giopi) {
     printf("Converting: %s to %s\n", inpfile, outfile);
@@ -29,7 +30,7 @@ void convert(char *inpfile, char *outfile, uint64_t digits, bool giopi, bool poi
     this = getc(inphand);
     if ((this == EOF) || (isalpha(this) != 0)) {
       if (!giopi) {
-        logthis(NULL, "Write: %llu digits\n", count);
+        logthis(NULL, longform("Write: %%%s digits\n", LONGFORM), count);
       }
       putc('\n', outhand);
       done = true;

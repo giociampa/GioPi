@@ -105,7 +105,7 @@ atari: m68000 m68040
 
 # --------------------------------------------------------------------------------------------------
 
-m68000: giopi00.ttp giotst0.ttp gmppi00.ttp compare0.ttp dat2txt0.ttp raw2txt0.ttp
+m68000: giopi00.ttp giotst0.ttp gmppi00.ttp gmptst0.ttp compare0.ttp dat2txt0.ttp raw2txt0.ttp
 
 giopi00.ttp: ${SRCFILES}
 	${ATARIGCC} ${SRCFILES} ${FLAGS000} ${BUILDDATE} -DBUILDNAME=\"GioPi\" -o $@
@@ -121,6 +121,12 @@ giotst0.ttp: ${SRCFILES}
 
 gmppi00.ttp: ${GMPFILES}
 	${ATARIGCC} ${GMPFILES} ${FLAGS000} ${BUILDDATE} -DBUILDNAME=\"GMPpi\" -o $@
+	${M68STRIP} $@
+	chmod +x $@
+	@echo ||:
+
+gmptst0.ttp: ${GMPFILES}
+	${ATARIGCC} ${GMPFILES} ${FLAGS000} ${BUILDDATE} -DBUILDNAME=\"GMPpi\" -o $@ ${FLAGSTST}
 	${M68STRIP} $@
 	chmod +x $@
 	@echo ||:
@@ -145,7 +151,7 @@ raw2txt0.ttp: ${RAWFILES}
 
 # --------------------------------------------------------------------------------------------------
 
-m68040: giopi40.ttp giotst4.ttp gmppi40.ttp compare4.ttp dat2txt4.ttp raw2txt4.ttp
+m68040: giopi40.ttp giotst4.ttp gmppi40.ttp gmptst4.ttp compare4.ttp dat2txt4.ttp raw2txt4.ttp
 
 giopi40.ttp: ${SRCFILES}
 	${ATARIGCC} ${SRCFILES} ${FLAGS040} ${BUILDDATE} -DBUILDNAME=\"GioPi\" -o $@
@@ -161,6 +167,12 @@ giotst4.ttp: ${SRCFILES}
 
 gmppi40.ttp: ${GMPFILES}
 	${ATARIGCC} ${GMPFILES} ${FLAGS040} ${BUILDDATE} -DBUILDNAME=\"GMPpi\" -o $@
+	${M68STRIP} $@
+	chmod +x $@
+	@echo ||:
+
+gmptst4.ttp: ${GMPFILES}
+	${ATARIGCC} ${GMPFILES} ${FLAGS040} ${BUILDDATE} -DBUILDNAME=\"GMPpi\" -o $@ ${FLAGSTST}
 	${M68STRIP} $@
 	chmod +x $@
 	@echo ||:
@@ -185,7 +197,7 @@ raw2txt4.ttp: ${RAWFILES}
 
 # --------------------------------------------------------------------------------------------------
 
-cross: giopi.exe giotst.exe gmppi.exe compare.exe dat2txt.exe raw2txt.exe copydll
+cross: giopi.exe giotst.exe gmppi.exe gmptst.exe compare.exe dat2txt.exe raw2txt.exe copydll
 
 giopi.exe: ${SRCFILES}
 	${WIN64GCC} ${SRCFILES} ${FLAGSEXE} ${BUILDDATE} -DBUILDNAME=\"GioPi\" -o $@
@@ -201,6 +213,12 @@ giotst.exe: ${SRCFILES}
 
 gmppi.exe: ${GMPFILES}
 	${WIN64GCC} ${GMPFILES} ${FLAGSEXE} ${BUILDDATE} -DBUILDNAME=\"GMPpi\" -o $@
+	${W64STRIP} $@
+	chmod +x $@
+	@echo ||:
+
+gmptst.exe: ${GMPFILES}
+	${WIN64GCC} ${GMPFILES} ${FLAGSEXE} ${BUILDDATE} -DBUILDNAME=\"GMPpi\" -o $@ ${FLAGSTST}
 	${W64STRIP} $@
 	chmod +x $@
 	@echo ||:
@@ -311,4 +329,3 @@ veryclean: clean
 	@mv README.txt.000 README.txt 2>/dev/null ||:
 
 # --------------------------------------------------------------------------------------------------
-

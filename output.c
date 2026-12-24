@@ -1,13 +1,14 @@
 #include "giopi.h"
 
 // logging.c
+char * longform(char *fmt, ...);
 void logthis(char *filename, char *fmt, ...);
 
 // convert.c
-void convert(char *inpfile, char *outfile, uint64_t digits, bool giopi, bool point);
+void convert(char *inpfile, char *outfile, LONGTYPE digits, bool giopi, bool point);
 
-void mpf2mpz(mpz_t result, mpf_t source, uint64_t places) {
-  uint64_t  partsize, count;
+void mpf2mpz(mpz_t result, mpf_t source, LONGTYPE places) {
+  LONGTYPE  partsize, count;
   mpf_t     factor;
 
   mpf_init(factor);
@@ -18,8 +19,8 @@ void mpf2mpz(mpz_t result, mpf_t source, uint64_t places) {
   mpf_set_z(factor, result);
   mpz_realloc2(result, 0);
 
-  for (count = 0 ; count < 4 ; count++) {
-    logthis(NULL, "Write: Scale %llu\r", count);
+  for (count = 1 ; count < 5 ; count++) {
+    logthis(NULL, longform("Write: Scale %%%s\r", LONGFORM), count);
     mpf_mul(source, source, factor);
   }
   mpf_clear(factor);
@@ -29,7 +30,7 @@ void mpf2mpz(mpz_t result, mpf_t source, uint64_t places) {
   mpf_clear(source);
 }
 
-void writeraw(mpf_t result, char *outfile, uint64_t digits) {
+void writeraw(mpf_t result, char *outfile, LONGTYPE digits) {
   mpz_t scaled;
   FILE  *rawhand;
   
@@ -44,11 +45,11 @@ void writeraw(mpf_t result, char *outfile, uint64_t digits) {
   mpz_clear(scaled);
 }
 
-void writegmp(mpf_t result, char *outfile, uint64_t digits) {
+void writegmp(mpf_t result, char *outfile, LONGTYPE digits) {
   char tmpfile[NAMESIZE];
   FILE *tmphand;
 
-  sprintf(tmpfile, "%llu.tmp", digits);
+  sprintf(tmpfile, longform("%%%s.tmp", LONGFORM), digits);
 
   logthis(NULL, "Write: Temp\r");
   tmphand = fopen(tmpfile, "wb");
@@ -60,13 +61,13 @@ void writegmp(mpf_t result, char *outfile, uint64_t digits) {
   remove(tmpfile);
 }
 
-void writetxt(mpf_t result, char *outfile, uint64_t digits) {
-  uint64_t  dig_limb, max_limb, count, pow_powers, pow_digits, power, calc_done, progress, percent;
+void writetxt(mpf_t result, char *outfile, LONGTYPE digits) {
+  LONGTYPE  dig_limb, max_limb, count, pow_powers, pow_digits, power, calc_done, progress, percent;
   mpz_t     remainder, quotient, divisor;
   char      tmpfile[NAMESIZE];
   FILE      *tmphand;
 
-  dig_limb = (uint64_t)((double) mp_bits_per_limb / BITS_PER_DIGIT);
+  dig_limb = (LONGTYPE)((double) mp_bits_per_limb / BITS_PER_DIGIT);
 
   max_limb = 1;
   for (count = 0 ; count < dig_limb ; count++) { max_limb *= 10; }
@@ -78,7 +79,7 @@ void writetxt(mpf_t result, char *outfile, uint64_t digits) {
     pow_digits <<= 1;
   }
 
-  sprintf(tmpfile, "%llu.tmp", digits);
+  sprintf(tmpfile, longform("%%%s.tmp", LONGFORM), digits);
   tmphand = fopen(tmpfile, "wb");
   
   mpz_inits(remainder, quotient, divisor, NULL);

@@ -1,7 +1,10 @@
 #include "giopi.h"
 
-bool readline(FILE *file, char *line, uint64_t *where) {
-  uint64_t item, this;
+// logging.c
+char * longform(char *fmt, ...);
+
+bool readline(FILE *file, char *line, LONGTYPE *where) {
+  LONGTYPE item, this;
   bool     done;
 
   item = 0;
@@ -27,7 +30,7 @@ bool readline(FILE *file, char *line, uint64_t *where) {
 int main(int argc, char *argv[]) {
   FILE      *file1, *file2;
   char      line1[WHOLELINE+1], line2[WHOLELINE+1];
-  uint64_t  count, line, good, item, match, fails, pos1, pos2;
+  LONGTYPE  count, line, good, item, match, fails, pos1, pos2;
   bool      justgood, done, end1, end2;
   
   if (argc < 3) {
@@ -94,9 +97,9 @@ int main(int argc, char *argv[]) {
     line++;
   }
   
-  printf("Good digits: %llu\n", good);
+  printf(longform("Good digits: %%%S\n", LONGFORM), good);
   if ( !(end1 && end2) && (!justgood) ) {
-    printf("Fail line #: %llu\n", line);
+    printf(longform("Fail line #: %%%s\n", LONGFORM), good);
     printf("File line 1:  %s\n", line1);
     printf("File line 2:  %s\n", line2);
   }

@@ -1,18 +1,19 @@
 #include "giopi.h"
 
 // getdigits.c
-void getdigits(char *input, uint64_t *result);
+void getdigits(char *input, LONGTYPE *result);
 
 // logging.c
 void loginit(char *filename);
+char * longform(char *fmt, ...);
 void logthis(char *filename, char *fmt, ...);
 void logdone();
 
 // convert.c
-void convert(char *inpfile, char *outfile, uint64_t digits, bool giopi, bool point);
+void convert(char *inpfile, char *outfile, LONGTYPE digits, bool giopi, bool point);
 
 int main(int argc, char *argv[]) {
-  uint64_t  digits, count;
+  LONGTYPE  digits, count;
   char      golfile[NAMESIZE], inpfile[NAMESIZE], outfile[NAMESIZE], tmpfile[NAMESIZE], *txtpos;
   FILE      *inphand, *tmphand;
   mpz_t     scaled;
@@ -56,11 +57,11 @@ int main(int argc, char *argv[]) {
     getdigits(argv[2], &digits);
     if (digits > 0) {
       if (uppercase) {
-        sprintf(outfile, "%llu.TXT", digits);
-        sprintf(golfile, "%llu.GOL", digits);
+        sprintf(outfile, longform("%%%s.TXT", LONGFORM), digits);
+        sprintf(golfile, longform("%%%s.GOL", LONGFORM), digits);
       } else {
-        sprintf(outfile, "%llu.txt", digits);
-        sprintf(golfile, "%llu.gol", digits);
+        sprintf(outfile, longform("%%%s.txt", LONGFORM), digits);
+        sprintf(golfile, longform("%%%s.gol", LONGFORM), digits);
       }
     }
   }
@@ -69,14 +70,15 @@ int main(int argc, char *argv[]) {
   }
   if (digits == 0) {
     printf("Digits? ");
-    scanf("%llu", &digits);
+    scanf(longform("%%%s", LONGFORM), &digits);
     if (digits > 0) {
-      if (uppercase) {
-        sprintf(outfile, "%llu.TXT", digits);
-        sprintf(golfile, "%llu.GOL", digits);
-      } else {
-        sprintf(outfile, "%llu.txt", digits);
-        sprintf(golfile, "%llu.gol", digits);
+        if (uppercase) {
+          sprintf(outfile, longform("%%%s.TXT", LONGFORM), digits);
+          sprintf(golfile, longform("%%%s.GOL", LONGFORM), digits);
+        } else {
+          sprintf(outfile, longform("%%%s.txt", LONGFORM), digits);
+          sprintf(golfile, longform("%%%s.gol", LONGFORM), digits);
+        }
       }
     } else {
       printf("ERROR: Invalid digit count\n");
@@ -100,7 +102,7 @@ int main(int argc, char *argv[]) {
   fclose(inphand);
   
   logthis(NULL, "Write: Convert\r");
-  sprintf(tmpfile, "%llu.tmp", digits);
+  sprintf(tmpfile, longform("%%%s.tmp", LONGFORM), digits);
   tmphand = fopen(tmpfile, "wb");
   gmp_fprintf(tmphand, "%Zd", scaled);
   fclose(tmphand);

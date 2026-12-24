@@ -38,10 +38,10 @@ Notes:
 
 Storage requirements (approx - OS overheads excluded):
 
-Atari:   RAM:  7x digits (giopi) 10x digits (gmppi)
-        Disk:  6x digits (giopi)  2x digits (gmppi)
-Others:  RAM: 13x digits (giopi) 14x digits (gmppi)
-        Disk:  4x digits (giopi)  2x digits (gmppi)
+Atari:   RAM:  7.0x digits (giopi) 10.0x digits (gmppi)
+        Disk:  6.0x digits (giopi)  2.0x digits (gmppi)
+Others:  RAM: 12.5x digits (giopi) 13.0x digits (gmppi)
+        Disk:  3.0x digits (giopi)  1.5x digits (gmppi)
 
 NOTE:   The Atari version of giopi removes even more of the in-memory structures than the others do.
         More digits can thus be generated, at the cost of some speed (approx 20% compared to gmppi).

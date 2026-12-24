@@ -1,7 +1,7 @@
 #include "giopi.h"
 
-void square_root(mpf_t r, uint64_t x) {
-  uint64_t  prec, bits, prec0, bit;
+void square_root(mpf_t r, LONGTYPE x) {
+  LONGTYPE  prec, bits, prec0, bit;
   mpf_t     t1, t2;
 
   prec0 = mpf_get_prec(r);

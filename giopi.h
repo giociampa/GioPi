@@ -59,4 +59,14 @@
 #endif
 #endif
 
+#if defined __atarist__
+#define LONGTYPE unsigned long
+#define LONGFORM "lu"
+#else
+#define LONGTYPE uint64_t
+#define LONGFORM "llu"
+#endif
+
+static char LONGBUFF[NAMESIZE];
+
 #endif

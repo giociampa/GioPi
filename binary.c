@@ -1,13 +1,15 @@
 #include "giopi.h"
 
 // logging.c
+char * longform(char *fmt, ...);
 void logthis(char  * filename, char  * fmt, ...);
 
 // tmpfiles.c
-void raw_export(uint64_t pass, mpz_t p, mpz_t q, mpz_t t);
-void raw_import(uint64_t pass, mpz_t p, mpz_t q, mpz_t t);
+void raw_export(LONGTYPE pass, mpz_t p, mpz_t q, mpz_t t);
+void raw_import(LONGTYPE pass, mpz_t p, mpz_t q, mpz_t t);
+void tidy_pass_files(LONGTYPE first, LONGTYPE final);
 
-uint64_t splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve_size;
+LONGTYPE splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve_size;
 
 #ifndef __atarist__
 #define min(x, y) ((x) < (y) ? (x) : (y))
@@ -15,10 +17,10 @@ uint64_t splitcurrent, splitreached, splitpercent, splitmaxterm, top, sieve_size
 #endif
 
 typedef struct {
-  uint64_t max_facs;
-  uint64_t num_facs;
-  uint64_t *fac;
-  uint64_t *pow;
+  LONGTYPE max_facs;
+  LONGTYPE num_facs;
+  LONGTYPE *fac;
+  LONGTYPE *pow;
 } fac_t[1];
 
 typedef struct {
@@ -44,18 +46,6 @@ fac_t					*fpstack, *fgstack, my_ftmp, my_fmul;
 
 #define INIT_FACS 16
 
-void fac_show(fac_t f) {
-  long int i;
-  for (i = 0; i < f[0].num_facs; i++) {
-    if (f[0].pow[i] == 1) {
-      printf("%ld ", f[0].fac[i]);
-    } else {
-      printf("%ld^%ld ", f[0].fac[i], f[0].pow[i]);
-    }
-  }
-  printf("\n");
-}
-
 void fac_reset(fac_t f) {
   f[0].num_facs = 0;
 }
@@ -65,7 +55,7 @@ void fac_init_size(fac_t f, long int s) {
     s = INIT_FACS;
   }
 
-  f[0].fac = malloc(s * sizeof(uint64_t) * 2);
+  f[0].fac = malloc(s * sizeof(LONGTYPE) * 2);
   f[0].pow = f[0].fac + s;
   f[0].max_facs = s;
 
@@ -88,7 +78,7 @@ void fac_resize(fac_t f, long int s) {
 }
 
 //f = base^pow
-void fac_set_bp(fac_t f, uint64_t base, long int pow) {
+void fac_set_bp(fac_t f, LONGTYPE base, long int pow) {
   long int i;
   assert(base < sieve_size);
   for (i = 0, base /= 2; base > 0; i++, base = sieve[base].nxt) {
@@ -142,7 +132,7 @@ void fac_mul(fac_t f, fac_t g) {
 }
 
 //f *= base^pow
-void fac_mul_bp(fac_t f, uint64_t base, uint64_t pow) {
+void fac_mul_bp(fac_t f, LONGTYPE base, LONGTYPE pow) {
   fac_set_bp(my_ftmp, base, pow);
   fac_mul(f, my_ftmp);
 }
@@ -248,8 +238,8 @@ void build_sieve(long int n, sieve_t *s) {
   }
 }
 
-void bs(uint64_t a, uint64_t b, unsigned gflag, long int level) {
-  uint64_t i, mid;
+void bs(LONGTYPE a, LONGTYPE b, unsigned gflag, long int level) {
+  LONGTYPE i, mid;
 
   if (b - a == 1) {
     mpz_set_ui(p1, b);
@@ -315,40 +305,40 @@ void bs(uint64_t a, uint64_t b, unsigned gflag, long int level) {
   splitpercent = (splitcurrent * 100) / splitmaxterm;
   if (splitpercent > splitreached) {
     splitreached = splitpercent;
-    logthis(NULL, "Split: (%ld%%)\r", splitreached);
+    logthis(NULL, longform("Split:   (%%2%s%%)\r", LONGFORM), splitreached);
   }
 }
 
-void partial(uint64_t out, uint64_t lo, uint64_t hi, uint64_t parts, uint64_t terms, uint64_t gflag) {
+void partial(LONGTYPE out, LONGTYPE lo, LONGTYPE hi, LONGTYPE parts, LONGTYPE terms, LONGTYPE gflag) {
   bs((lo * terms) / parts, (hi * terms) / parts, gflag, 0);
   raw_export(out, p1, q1, g1);
 }
 
-void combine(uint64_t to, uint64_t lo, uint64_t hi, uint64_t gflag) {
-  logthis(NULL, "Combine: %llu/%llu/0\r", lo, hi);
+void combine(LONGTYPE to, LONGTYPE lo, LONGTYPE hi, LONGTYPE gflag) {
+  logthis(NULL, longform("Combine: %%%s/%%%s/1\r", LONGFORM, LONGFORM), lo, hi);
   raw_import(lo, p1, NULL, NULL);
   raw_import(hi, p2, NULL, NULL);
   mpz_mul(p1, p1, p2);
   raw_export(to, p1, NULL, NULL);
   mpz_realloc2(p1, 0);
 
-  logthis(NULL, "Combine: %llu/%llu/1\r", lo, hi);
+  logthis(NULL, longform("Combine: %%%s/%%%s/2\r", LONGFORM, LONGFORM), lo, hi);
   raw_import(lo, NULL, q1, NULL);
   mpz_mul(q1, q1, p2);
   mpz_realloc2(p2, 0);
 
-  logthis(NULL, "Combine: %llu/%llu/2\r", lo, hi);
+  logthis(NULL, longform("Combine: %%%s/%%%s/3\r", LONGFORM, LONGFORM), lo, hi);
   raw_import(lo, NULL, NULL, g1);
   raw_import(hi, NULL, q2, NULL);
   mpz_mul(q2, q2, g1);
 
-  logthis(NULL, "Combine: %llu/%llu/3\r", lo, hi);
+  logthis(NULL, longform("Combine: %%%s/%%%s/4\r", LONGFORM, LONGFORM), lo, hi);
   mpz_add(q1, q1, q2);
   mpz_realloc2(q2, 0);
   raw_export(to, NULL, q1, NULL);
   mpz_realloc2(q1, 0);
 
-  logthis(NULL, "Combine: %llu/%llu/4\r", lo, hi);
+  logthis(NULL, longform("Combine: %%%s/%%%s/5\r", LONGFORM, LONGFORM), lo, hi);
   if (gflag) {
     raw_import(hi, NULL, NULL, g2);
     mpz_mul(g1, g1, g2);
@@ -356,10 +346,13 @@ void combine(uint64_t to, uint64_t lo, uint64_t hi, uint64_t gflag) {
     mpz_realloc2(g2, 0);
   }
   mpz_realloc2(g1, 0);
+
+  if (to != lo) { tidy_pass_files(lo, lo); }
+  if (to != hi) { tidy_pass_files(hi, hi); }
 }
 
-void split(uint64_t digits, uint64_t terms, uint64_t depth) {
-  uint64_t count;
+void split(LONGTYPE digits, LONGTYPE terms, LONGTYPE depth) {
+  LONGTYPE count;
 
   //build sieve
   sieve_size = max(3 * 5 * 23 * 29 + 1, terms * 6);
@@ -389,15 +382,11 @@ void split(uint64_t digits, uint64_t terms, uint64_t depth) {
   splitpercent = 0;
   splitmaxterm = 2 * terms;
   top = 0;
-#ifdef TESTING
-  // partial(9,0,1,1,terms,0);
+  // two way split
   partial(0, 0, 1, 2, terms, 1);
   partial(1, 1, 2, 2, terms, 1);
   combine(9, 0, 1, 0);
-#else
-  bs(0, terms, 0, 0);
-  raw_export(9, p1, q1, NULL);
-#endif
+  // tidy up
   mpz_clear(gcd);
   fac_clear(my_ftmp);
   fac_clear(my_fmul);

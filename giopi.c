@@ -33,30 +33,31 @@
 char *prog_name;
 
 // getdigits.c
-void getdigits(char *input, uint64_t *result);
+void getdigits(char *input, LONGTYPE *result);
 
 // logging.c
 void loginit(char *logfile, bool keeplog);
+char * longform(char *fmt, ...);
 void logthis(char *filename, char *fmt, ...);
 void logdone();
 
 // split.c
-void split(uint64_t digits, uint64_t terms, uint64_t depth);
+void split(LONGTYPE digits, LONGTYPE terms, LONGTYPE depth);
 
 // tmpfiles.c
-void raw_import(uint64_t pass, mpz_t p, mpz_t q, mpz_t t);
-void tidy_pass_files(uint64_t limit);
+void raw_import(LONGTYPE pass, mpz_t p, mpz_t q, mpz_t t);
+void tidy_pass_files(LONGTYPE first, LONGTYPE final);
 
 // divide.c
 void divide(mpf_t r, mpf_t y, mpf_t x);
 
 // root10005.c
-void square_root(mpf_t r, uint64_t x);
+void square_root(mpf_t r, LONGTYPE x);
 
 // output.c
-void writeraw(mpf_t result, char *outfile, uint64_t digits);
-void writegmp(mpf_t result, char *outfile, uint64_t digits);
-void writetxt(mpf_t result, char *outfile, uint64_t digits);
+void writeraw(mpf_t result, char *outfile, LONGTYPE digits);
+void writegmp(mpf_t result, char *outfile, LONGTYPE digits);
+void writetxt(mpf_t result, char *outfile, LONGTYPE digits);
 
 // getopt_long structures
 char          *short_options = "d:ngrkh?";
@@ -92,7 +93,7 @@ void usage() {
 }
 
 int main(int argc, char *argv[]) {
-  uint64_t  digits, bits, depth, terms, count, value;
+  LONGTYPE  digits, bits, depth, terms, count, value;
   clock_t   start_time, inter_time;
   char      logfile[NAMESIZE], outfile[NAMESIZE];
   bool      savevalue, rawoutput, gmpoutput;
@@ -137,7 +138,7 @@ int main(int argc, char *argv[]) {
 
   if (digits == 0) {
     printf("Digits? ");
-    scanf("%llu", &digits);
+    scanf(longform("%%%s", LONGFORM), &digits);
     if (digits == 0) {
       printf("ERROR: Invalid digit count specified\n\n");
       usage();
@@ -145,25 +146,25 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  sprintf(logfile, "%llu.log", digits);
-  loginit(logfile, false);
   if (rawoutput) {
-    sprintf(outfile, "%llu.raw", digits);
+    sprintf(outfile, longform("%%%s.raw", LONGFORM), digits);
   } else {
-    sprintf(outfile, "%llu.txt", digits);
+    sprintf(outfile, longform("%%%s.txt", LONGFORM), digits);
   }
+  sprintf(logfile, longform("%%%s.log", LONGFORM), digits);
+  loginit(logfile, false);
 
   terms = (digits / DIGITS_PER_ITER) + 1;
   depth = 1;
   while ((1L << depth) < terms) { depth++; }
-  // depth++;
+  depth++;
 
   // prepare
-  tidy_pass_files(10);
+  tidy_pass_files(0,10);
 
   logthis(logfile, "Build:  %s (%s - %s)\n", BUILDNAME, BUILDDATE, BUILDTYPE);
-  logthis(logfile, "Digits: %llu\n", digits);
-  logthis(logfile, "Terms:  %llu\n\n", terms);
+  logthis(logfile, longform("Digits: %%%s\n", LONGFORM), digits);
+  logthis(logfile, longform("Terms:  %%%s\n", LONGFORM), terms);
 
   // binary split
   start_time = clock();
@@ -224,7 +225,7 @@ int main(int argc, char *argv[]) {
   }
 
   // tidy up
-  tidy_pass_files(10);
+  tidy_pass_files(0,10);
   logdone();
 
   exit(EXIT_SUCCESS);
