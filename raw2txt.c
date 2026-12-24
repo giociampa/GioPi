@@ -72,13 +72,12 @@ int main(int argc, char *argv[]) {
     printf("Digits? ");
     scanf(longform("%%%s", LONGFORM), &digits);
     if (digits > 0) {
-        if (uppercase) {
-          sprintf(outfile, longform("%%%s.TXT", LONGFORM), digits);
-          sprintf(golfile, longform("%%%s.GOL", LONGFORM), digits);
-        } else {
-          sprintf(outfile, longform("%%%s.txt", LONGFORM), digits);
-          sprintf(golfile, longform("%%%s.gol", LONGFORM), digits);
-        }
+      if (uppercase) {
+        sprintf(outfile, longform("%%%s.TXT", LONGFORM), digits);
+        sprintf(golfile, longform("%%%s.GOL", LONGFORM), digits);
+      } else {
+        sprintf(outfile, longform("%%%s.txt", LONGFORM), digits);
+        sprintf(golfile, longform("%%%s.gol", LONGFORM), digits);
       }
     } else {
       printf("ERROR: Invalid digit count\n");
@@ -108,7 +107,7 @@ int main(int argc, char *argv[]) {
   fclose(tmphand);
   mpz_clear(scaled);
 
-  logthis(NULL, "Write: Write (%ld%%)\r", 0);
+  logthis(NULL, longform("Write: Write (%%2%s%%)\r", LONGFORM), 0);
   convert(tmpfile, outfile, digits, true, false);
   logthis(golfile, "Write: %.2f seconds\n", (double) (clock() - start_time) / CLOCKS_PER_SEC);
 

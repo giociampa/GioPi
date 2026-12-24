@@ -52,9 +52,9 @@ void convert(char *inpfile, char *outfile, LONGTYPE digits, bool giopi, bool poi
             if (percent > progress) {
               progress = percent;
               if (giopi) {
-                logthis(NULL, "Write: Write (%ld%%)\r", percent);
+                logthis(NULL, longform("Write: Write (%%2%s%%)\r", LONGFORM), percent);
               } else {
-                logthis(NULL, "Write: (%ld%%)\r", percent);
+                logthis(NULL, longform("Write: (%%2%s%%)\r", LONGFORM), percent);
               }
             }
           }

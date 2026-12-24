@@ -4,7 +4,7 @@ BUILDDATE = -DBUILDDATE=\"${TIMESTAMP}\"
 ALLFILES = giopi giotst gmppi gmptst giopid giotstd gmppid gmptstd compare dat2txt raw2txt *.ttp *.exe *.dll *.zip
 SRCFILES = giopi.c getdigits.c logging.c tmpfiles.c split.c root10005.c divide.c convert.c output.c
 GMPFILES = gmppi.c getdigits.c logging.c tmpfiles.c binary.c root10005.c divide.c convert.c output.c
-CMPFILES = compare.c
+CMPFILES = compare.c logging.c
 DATFILES = dat2txt.c convert.c logging.c
 RAWFILES = raw2txt.c getdigits.c logging.c convert.c
 

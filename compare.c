@@ -97,7 +97,7 @@ int main(int argc, char *argv[]) {
     line++;
   }
   
-  printf(longform("Good digits: %%%S\n", LONGFORM), good);
+  printf(longform("Good digits: %%%s\n", LONGFORM), good);
   if ( !(end1 && end2) && (!justgood) ) {
     printf(longform("Fail line #: %%%s\n", LONGFORM), good);
     printf("File line 1:  %s\n", line1);

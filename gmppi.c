@@ -149,7 +149,7 @@ int main(int argc, char *argv[]) {
   sprintf(logfile, longform("%%%s.log", LONGFORM), digits);
   loginit(logfile, false);
   if (rawoutput) {
-    sprintf(outfile, longform("%%%s.raw", LONGFORM)", digits);
+    sprintf(outfile, longform("%%%s.raw", LONGFORM), digits);
   } else {
     sprintf(outfile, longform("%%%s.txt", LONGFORM), digits);
   }
