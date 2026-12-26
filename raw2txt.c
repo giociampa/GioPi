@@ -107,7 +107,7 @@ int main(int argc, char *argv[]) {
   fclose(tmphand);
   mpz_clear(scaled);
 
-  logthis(NULL, longform("Write: Write (%%2%s%%)\r", LONGFORM), 0);
+  logthis(NULL, longform("Write: Write (%%2%s%%%%)\r", LONGFORM), 0);
   convert(tmpfile, outfile, digits, true, false);
   logthis(golfile, "Write: %.2f seconds\n", (double) (clock() - start_time) / CLOCKS_PER_SEC);
 

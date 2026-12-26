@@ -19,8 +19,8 @@ void mpf2mpz(mpz_t result, mpf_t source, LONGTYPE places) {
   mpf_set_z(factor, result);
   mpz_realloc2(result, 0);
 
-  for (count = 1 ; count < 5 ; count++) {
-    logthis(NULL, longform("Write: Scale %%%s\r", LONGFORM), count);
+  for (count = 0 ; count < 4 ; count++) {
+    logthis(NULL, longform("Write: Scale (%%2%s%%%%)\r", LONGFORM), (count * 25));
     mpf_mul(source, source, factor);
   }
   mpf_clear(factor);
@@ -88,7 +88,7 @@ void writetxt(mpf_t result, char *outfile, LONGTYPE digits) {
   calc_done = 0;
   progress = 0;
   percent = 0;
-  logthis(NULL, "Write: Calc (%ld%%)\r", 0);
+  logthis(NULL, longform("Write:  Calc (%%2%s%%%%)\r", LONGFORM), 0);
   
   for (power = 0 ; power < pow_powers ; power++) {
     pow_digits >>= 1;
@@ -100,7 +100,7 @@ void writetxt(mpf_t result, char *outfile, LONGTYPE digits) {
     percent = (33 * calc_done) / pow_powers;
     if (percent > progress) {
       progress = percent;
-      logthis(NULL, "Write: Calc (%ld%%)\r", percent);
+      logthis(NULL, longform("Write:  Calc (%%2%s%%%%)\r", LONGFORM), percent);
     }
 
     mpz_tdiv_qr(quotient, remainder, remainder, divisor);
@@ -109,7 +109,7 @@ void writetxt(mpf_t result, char *outfile, LONGTYPE digits) {
     percent = (33 * calc_done) / pow_powers;
     if (percent > progress) {
       progress = percent;
-      logthis(NULL, "Write: Calc (%ld%%)\r", percent);
+      logthis(NULL, longform("Write:  Calc (%%2%s%%%%)\r", LONGFORM), percent);
     }
 
     if (power > 0) {
@@ -122,7 +122,7 @@ void writetxt(mpf_t result, char *outfile, LONGTYPE digits) {
     percent = (33 * calc_done) / pow_powers;
     if (percent > progress) {
       progress = percent;
-      logthis(NULL, "Write: Calc (%ld%%)\r", percent);
+      logthis(NULL, longform("Write:  Calc (%%2%s%%%%)\r", LONGFORM), percent);
     }
   }
 
@@ -131,7 +131,7 @@ void writetxt(mpf_t result, char *outfile, LONGTYPE digits) {
 
   mpz_clears(remainder, quotient, divisor, NULL);
 
-  logthis(NULL, "Write: Write (%ld%%)\r", 0);
+  logthis(NULL, longform("Write: Write (%%2%s%%%%)\r", LONGFORM), percent);
   convert(tmpfile, outfile, digits, true, true);
   remove(tmpfile);
 }

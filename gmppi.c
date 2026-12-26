@@ -168,7 +168,7 @@ int main(int argc, char *argv[]) {
   start_time = clock();
   logthis(logfile, "Split:\r");
   split(digits, terms, depth);
-  logthis(logfile, "Split:    %12.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
+  logthis(logfile, "Split:    %9.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
 
   // final steps
   inter_time = clock();
@@ -191,20 +191,20 @@ int main(int argc, char *argv[]) {
   mpz_clear(pp);
 
   divide(result, tmpfloat, result);
-  logthis(logfile, "Divide:   %12.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
+  logthis(logfile, "Divide:   %9.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
 
   // big square root
   inter_time = clock();
   logthis(NULL, "Root:\r");
   square_root(tmpfloat, C);
-  logthis(logfile, "Root:     %12.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
+  logthis(logfile, "Root:     %9.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
 
   // big multiply
   logthis(NULL, "Multiply:\r");
   mpf_mul(result, tmpfloat, result);
   mpf_clear(tmpfloat);
-  logthis(logfile, "Multiply: %12.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
-  logthis(logfile, "Result:   %12.2f seconds\n", (double)(clock() - start_time) / CLOCKS_PER_SEC);
+  logthis(logfile, "Multiply: %9.2f seconds\n", (double)(clock() - inter_time) / CLOCKS_PER_SEC);
+  logthis(logfile, "Result:   %9.2f seconds\n", (double)(clock() - start_time) / CLOCKS_PER_SEC);
 
   // output pi
   if (savevalue) {
@@ -218,8 +218,8 @@ int main(int argc, char *argv[]) {
     } else {
       writetxt(result, outfile, digits);
     }
-    logthis(logfile, "Write:    %12.2f seconds\n", (double) (clock() - inter_time) / CLOCKS_PER_SEC);
-    logthis(logfile, "Total:    %12.2f seconds\n", (double) (clock() - start_time) / CLOCKS_PER_SEC);
+    logthis(logfile, "Write:    %9.2f seconds\n", (double) (clock() - inter_time) / CLOCKS_PER_SEC);
+    logthis(logfile, "Total:    %9.2f seconds\n", (double) (clock() - start_time) / CLOCKS_PER_SEC);
   }
 
   // tidy up

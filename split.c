@@ -311,7 +311,7 @@ void bs(LONGTYPE a, LONGTYPE b, unsigned gflag, long int level, mpz_t p1, mpz_t 
   splitpercent = (splitcurrent * 100) / splitmaxterm;
   if (splitpercent > splitreached) {
     splitreached = splitpercent;
-    logthis(NULL, longform("Split:   (%%2%s%%)\r", LONGFORM), splitreached);
+    logthis(NULL, longform("Split:   (%%2%s%%%%)\r", LONGFORM), splitreached);
   }
 }
 
